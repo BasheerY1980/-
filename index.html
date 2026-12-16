@@ -1,1950 +1,998 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" class="dark">
+<html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>الخزنة | Al-Khaznah - مدير كلمات المرور والحسابات البنكية</title>
-    
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    
-    <!-- Google Fonts: Cairo for Arabic & Inter for English -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    
-    <!-- FontAwesome Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    
-    <!-- SheetJS (XLSX) for Real Excel Export -->
-    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        arabic: ['Cairo', 'sans-serif'],
-                        english: ['Inter', 'sans-serif'],
-                    },
-                    colors: {
-                        vault: {
-                            950: '#070b14',
-                            900: '#0f172a',
-                            800: '#1e293b',
-                            700: '#334155',
-                            gold: '#f59e0b',
-                            emerald: '#10b981'
-                        }
-                    }
-                }
-            }
-        }
-    </script>
-
-    <style>
-        body {
-            font-family: 'Cairo', 'Inter', sans-serif;
-            transition: background-color 0.3s ease, color 0.3s ease;
-        }
-        html[lang="en"] body {
-            font-family: 'Inter', 'Cairo', sans-serif;
-        }
-        /* Custom Scrollbar */
-        ::-webkit-scrollbar {
-            width: 8px;
-            height: 8px;
-        }
-        ::-webkit-scrollbar-track {
-            background: rgba(15, 23, 42, 0.2);
-        }
-        ::-webkit-scrollbar-thumb {
-            background: rgba(100, 116, 139, 0.5);
-            border-radius: 9999px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: rgba(16, 185, 129, 0.8);
-        }
-        .glass-panel {
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-        }
-        .ltr-input {
-            direction: ltr;
-            text-align: left;
-        }
-        html[dir="rtl"] .ltr-input {
-            text-align: right;
-        }
-        html[dir="rtl"] .ltr-force {
-            direction: ltr;
-            text-align: left;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>الخزنة | Al-Khaznah Vault</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Cairo', 'Inter', sans-serif;
+      background-color: #0f172a;
+      color: #f8fafc;
+    }
+    [dir="ltr"] body {
+      font-family: 'Inter', 'Cairo', sans-serif;
+    }
+    .glass-card {
+      background: rgba(30, 41, 59, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.15);
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #1e293b;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #475569;
+      border-radius: 3px;
+    }
+  </style>
 </head>
-<body class="bg-slate-100 text-slate-900 dark:bg-vault-950 dark:text-slate-100 min-h-screen flex flex-col selection:bg-emerald-500 selection:text-white">
+<body class="min-h-screen flex flex-col justify-between selection:bg-amber-500 selection:text-slate-900">
 
-    <!-- Toast Notification Container -->
-    <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-11/12 max-w-md pointer-events-none"></div>
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-3 rounded-xl shadow-2xl font-semibold text-sm transition-all duration-300 flex items-center gap-2"></div>
 
-    <!-- Top Navigation Bar -->
-    <header class="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800 bg-white/85 dark:bg-vault-900/85 glass-panel">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
-            <!-- Brand Logo -->
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center text-white shadow-lg shadow-emerald-500/20">
-                    <i class="fa-solid fa-vault text-xl"></i>
-                </div>
-                <div>
-                    <h1 class="text-xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-500 to-amber-400 bg-clip-text text-transparent" data-i18n="appName">الخزنة</h1>
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block" data-i18n="appTagline">خزنتك الرقمية المشفرة والآمنة</p>
-                </div>
-            </div>
-
-            <!-- Action Controls -->
-            <div class="flex items-center gap-2 sm:gap-3">
-                <!-- GitHub Deployment Guide Button -->
-                <button onclick="openModal('github-modal')" class="p-2.5 rounded-xl bg-slate-200/70 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition flex items-center gap-2 text-xs sm:text-sm font-medium" title="GitHub Hosting Guide">
-                    <i class="fa-brands fa-github text-base"></i>
-                    <span class="hidden md:inline" data-i18n="githubGuideBtn">استضافة GitHub</span>
-                </button>
-
-                <!-- Theme Toggle -->
-                <button onclick="toggleTheme()" class="p-2.5 rounded-xl bg-slate-200/70 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-amber-400 transition" aria-label="Toggle Theme">
-                    <i id="theme-icon" class="fa-solid fa-sun text-base"></i>
-                </button>
-
-                <!-- Language Switcher -->
-                <button onclick="toggleLanguage()" class="px-3 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 font-bold text-xs sm:text-sm transition flex items-center gap-1.5">
-                    <i class="fa-solid fa-language text-base"></i>
-                    <span id="lang-label">English</span>
-                </button>
-
-                <!-- Logout / Lock Vault Button (Visible only when logged in) -->
-                <button id="lock-btn" onclick="lockVault()" class="hidden px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/30 font-semibold text-xs sm:text-sm transition flex items-center gap-1.5">
-                    <i class="fa-solid fa-lock"></i>
-                    <span class="hidden sm:inline" data-i18n="lockVault">قفل الخزنة</span>
-                </button>
-            </div>
+  <header class="w-full border-b border-slate-800 bg-slate-900/90 sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-slate-950 font-extrabold text-xl shadow-lg shadow-amber-500/20">
+          🔐
         </div>
-    </header>
-
-    <!-- MAIN CONTENT AREA -->
-    <main class="flex-grow flex flex-col justify-center">
-
-        <!-- ==================== 1. AUTHENTICATION VIEW ==================== -->
-        <section id="auth-section" class="max-w-md w-full mx-auto px-4 py-8 sm:py-12">
-            <div class="bg-white dark:bg-vault-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl p-6 sm:p-8 relative overflow-hidden">
-                <!-- Decorative Top Accent -->
-                <div class="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-emerald-500 via-teal-400 to-amber-500"></div>
-
-                <!-- Security Badge -->
-                <div class="flex justify-center mb-5">
-                    <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                        <i class="fa-solid fa-shield-halved"></i>
-                        <span data-i18n="encryptionBadge">تشفير محلي AES-256-GCM آمن</span>
-                    </span>
-                </div>
-
-                <!-- Auth Mode Tabs (Login / Register / Recover) -->
-                <div class="grid grid-cols-3 gap-1 p-1 bg-slate-100 dark:bg-vault-950 rounded-2xl mb-6 border border-slate-200 dark:border-slate-800">
-                    <button type="button" onclick="switchAuthTab('login')" id="tab-login" class="py-2 text-xs sm:text-sm font-bold rounded-xl transition bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-sm" data-i18n="loginTab">دخول</button>
-                    <button type="button" onclick="switchAuthTab('register')" id="tab-register" class="py-2 text-xs sm:text-sm font-bold rounded-xl transition text-slate-500 hover:text-slate-800 dark:hover:text-slate-200" data-i18n="registerTab">حساب جديد</button>
-                    <button type="button" onclick="switchAuthTab('recover')" id="tab-recover" class="py-2 text-xs sm:text-sm font-bold rounded-xl transition text-slate-500 hover:text-slate-800 dark:hover:text-slate-200" data-i18n="recoverTab">استرداد</button>
-                </div>
-
-                <!-- LOGIN FORM -->
-                <form id="form-login" onsubmit="handleLogin(event)" class="space-y-4">
-                    <div class="text-center mb-4">
-                        <h2 class="text-2xl font-bold" data-i18n="welcomeBack">مرحباً بك في الخزنة</h2>
-                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1" data-i18n="loginSubtitle">أدخل بيانات الدخول لفتح قاعدة البيانات المشفرة</p>
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-bold mb-1.5 text-slate-600 dark:text-slate-300" data-i18n="usernameLabel">اسم المستخدم</label>
-                        <div class="relative">
-                            <span class="absolute inset-y-0 start-0 flex items-center ps-3.5 text-slate-400">
-                                <i class="fa-solid fa-user"></i>
-                            </span>
-                            <input type="text" id="login-username" required class="w-full ps-10 pe-4 py-3 rounded-xl bg-slate-50 dark:bg-vault-950 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none text-sm transition" data-i18n-placeholder="usernamePlaceholder" placeholder="أدخل اسم المستخدم">
-                        </div>
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-bold mb-1.5 text-slate-600 dark:text-slate-300" data-i18n="masterPasswordLabel">كلمة المرور الرئيسية</label>
-                        <div class="relative">
-                            <span class="absolute inset-y-0 start-0 flex items-center ps-3.5 text-slate-400">
-                                <i class="fa-solid fa-key"></i>
-                            </span>
-                            <input type="password" id="login-password" required class="w-full ps-10 pe-10 py-3 rounded-xl bg-slate-50 dark:bg-vault-950 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none text-sm transition" data-i18n-placeholder="passwordPlaceholder" placeholder="••••••••••••">
-                            <button type="button" onclick="toggleInputVisibility('login-password', this)" class="absolute inset-y-0 end-0 flex items-center pe-3.5 text-slate-400 hover:text-emerald-500">
-                                <i class="fa-solid fa-eye"></i>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="flex justify-end">
-                        <button type="button" onclick="switchAuthTab('recover')" class="text-xs text-emerald-600 dark:text-emerald-400 hover:underline font-medium" data-i18n="forgotCredentialsLink">نسيت اسم المستخدم أو كلمة المرور؟</button>
-                    </div>
-
-                    <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-sm shadow-lg shadow-emerald-600/25 transition flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-unlock-keyhole"></i>
-                        <span data-i18n="unlockBtn">فتح الخزنة</span>
-                    </button>
-                </form>
-
-                <!-- REGISTER FORM -->
-                <form id="form-register" onsubmit="handleRegister(event)" class="space-y-4 hidden">
-                    <div class="text-center mb-3">
-                        <h2 class="text-xl font-bold" data-i18n="createVaultTitle">إنشاء خزنة جديدة</h2>
-                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1" data-i18n="createVaultSubtitle">أنشئ حسابك الرئيسي لتشفير وحفظ بياناتك بأمان</p>
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300" data-i18n="usernameLabel">اسم المستخدم</label>
-                        <input type="text" id="reg-username" required minlength="3" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-vault-950 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 outline-none text-sm" data-i18n-placeholder="usernamePlaceholder" placeholder="مثال: basheer2026">
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300" data-i18n="emailLabel">البريد الإلكتروني (للاسترداد)</label>
-                        <input type="email" id="reg-email" required class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-vault-950 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 outline-none text-sm ltr-force" placeholder="name@example.com">
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300" data-i18n="masterPasswordLabel">كلمة المرور الرئيسية</label>
-                        <div class="relative">
-                            <input type="password" id="reg-password" required minlength="6" class="w-full px-4 pe-10 py-2.5 rounded-xl bg-slate-50 dark:bg-vault-950 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 outline-none text-sm" data-i18n-placeholder="strongPassPlaceholder" placeholder="اختر كلمة مرور قوية">
-                            <button type="button" onclick="toggleInputVisibility('reg-password', this)" class="absolute inset-y-0 end-0 flex items-center pe-3.5 text-slate-400">
-                                <i class="fa-solid fa-eye"></i>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300" data-i18n="confirmPasswordLabel">تأكيد كلمة المرور</label>
-                        <input type="password" id="reg-confirm" required minlength="6" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-vault-950 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 outline-none text-sm" data-i18n-placeholder="confirmPassPlaceholder" placeholder="أعد كتابة كلمة المرور">
-                    </div>
-
-                    <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-[11px] leading-relaxed">
-                        <i class="fa-solid fa-triangle-exclamation me-1"></i>
-                        <span data-i18n="recoveryKeyNotice">عند التسجيل ستحصل على "رمز استرداد الطوارئ" مرتبط ببريدك الإلكتروني لاستعادة الحساب وتحديث كلمة المرور عند النسيان.</span>
-                    </div>
-
-                    <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-sm shadow-lg shadow-emerald-600/25 transition">
-                        <i class="fa-solid fa-user-plus me-1.5"></i>
-                        <span data-i18n="createAccountBtn">إنشاء الحساب وبدء الحفظ</span>
-                    </button>
-                </form>
-
-                <!-- RECOVERY FORM (EMAIL BASED) -->
-                <form id="form-recover" onsubmit="handleRecovery(event)" class="space-y-4 hidden">
-                    <div class="text-center mb-3">
-                        <h2 class="text-xl font-bold" data-i18n="recoverTitle">استرداد الحساب عبر البريد</h2>
-                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1" data-i18n="recoverSubtitle">أدخل بريدك الإلكتروني المسجل لاسترجاع اسم المستخدم وإعادة تعيين كلمة المرور</p>
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300" data-i18n="registeredEmailLabel">البريد الإلكتروني المسجل</label>
-                        <input type="email" id="rec-email" required class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-vault-950 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 outline-none text-sm ltr-force" placeholder="name@example.com">
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300" data-i18n="recoveryCodeLabel">رمز الاسترداد المرسل لبريدك / المحفوظ</label>
-                        <input type="text" id="rec-code" required class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-vault-950 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 outline-none text-sm ltr-force uppercase" placeholder="KHZ-XXXX-XXXX">
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-bold mb-1 text-slate-600 dark:text-slate-300" data-i18n="newPasswordLabel">كلمة المرور الجديدة</label>
-                        <input type="password" id="rec-new-password" required minlength="6" class="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-vault-950 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 outline-none text-sm" data-i18n-placeholder="newPassPlaceholder" placeholder="أدخل كلمة المرور الجديدة">
-                    </div>
-
-                    <div id="recovered-username-box" class="hidden p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-bold text-center"></div>
-
-                    <div class="flex gap-2">
-                        <button type="button" onclick="sendSimulatedRecoveryEmail()" class="flex-1 py-2.5 px-3 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-xs font-bold transition">
-                            <i class="fa-solid fa-paper-plane me-1"></i>
-                            <span data-i18n="sendCodeBtn">إرسال الرمز للبريد</span>
-                        </button>
-                        <button type="submit" class="flex-1 py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold transition">
-                            <i class="fa-solid fa-rotate-right me-1"></i>
-                            <span data-i18n="resetPassBtn">استرداد وتحديث</span>
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </section>
-
-        <!-- ==================== 2. MAIN VAULT DASHBOARD ==================== -->
-        <section id="vault-section" class="hidden max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-            
-            <!-- Welcome & Stats Header -->
-            <div class="bg-white dark:bg-vault-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                <div>
-                    <div class="flex items-center gap-2 text-xs font-semibold text-emerald-600 dark:text-emerald-400 mb-1">
-                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                        <span data-i18n="vaultStatusActive">الخزنة مفتوحة ومحمية بالتشفير</span>
-                    </div>
-                    <h2 class="text-xl sm:text-2xl font-extrabold">
-                        <span data-i18n="helloUser">أهلاً بك،</span>
-                        <span id="display-username" class="text-emerald-500">User</span>
-                    </h2>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5" id="display-email">user@example.com</p>
-                </div>
-
-                <!-- Quick Stats Cards -->
-                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                    <div class="px-4 py-3 rounded-2xl bg-slate-50 dark:bg-vault-950 border border-slate-200 dark:border-slate-800 flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center">
-                            <i class="fa-solid fa-globe text-lg"></i>
-                        </div>
-                        <div>
-                            <div id="stat-services" class="text-xl font-extrabold">0</div>
-                            <div class="text-[11px] text-slate-500" data-i18n="servicesCountLabel">الخدمات واليوزرات</div>
-                        </div>
-                    </div>
-
-                    <div class="px-4 py-3 rounded-2xl bg-slate-50 dark:bg-vault-950 border border-slate-200 dark:border-slate-800 flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center">
-                            <i class="fa-solid fa-building-columns text-lg"></i>
-                        </div>
-                        <div>
-                            <div id="stat-banks" class="text-xl font-extrabold">0</div>
-                            <div class="text-[11px] text-slate-500" data-i18n="banksCountLabel">الحسابات البنكية</div>
-                        </div>
-                    </div>
-
-                    <!-- Backup & Export Actions -->
-                    <div class="col-span-2 sm:col-span-1 flex sm:flex-col justify-center gap-2">
-                        <button onclick="exportToExcel()" class="flex-1 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm">
-                            <i class="fa-solid fa-file-excel"></i>
-                            <span data-i18n="exportExcelBtn">تصدير Excel</span>
-                        </button>
-                        <button onclick="openModal('backup-modal')" class="flex-1 px-3 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-xs font-bold transition flex items-center justify-center gap-1.5">
-                            <i class="fa-solid fa-database"></i>
-                            <span data-i18n="backupBtn">نسخ احتياطي</span>
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Main Section Switcher Tabs & Add Button -->
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <!-- Category Tabs -->
-                <div class="inline-flex p-1.5 rounded-2xl bg-white dark:bg-vault-900 border border-slate-200 dark:border-slate-800 shadow-sm w-full sm:w-auto">
-                    <button onclick="switchVaultCategory('services')" id="cat-btn-services" class="flex-1 sm:flex-initial px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 bg-emerald-600 text-white shadow">
-                        <i class="fa-solid fa-key"></i>
-                        <span data-i18n="tabServices">الحسابات والخدمات</span>
-                    </button>
-                    <button onclick="switchVaultCategory('banks')" id="cat-btn-banks" class="flex-1 sm:flex-initial px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
-                        <i class="fa-solid fa-credit-card"></i>
-                        <span data-i18n="tabBanks">الحسابات البنكية</span>
-                    </button>
-                </div>
-
-                <!-- Add New Record Button -->
-                <button onclick="openAddEntryModal()" class="px-5 py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-sm shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2">
-                    <i class="fa-solid fa-plus"></i>
-                    <span id="add-btn-label" data-i18n="addServiceBtn">إضافة حساب / خدمة</span>
-                </button>
-            </div>
-
-            <!-- Search, Filter & View Toolbar -->
-            <div class="bg-white dark:bg-vault-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
-                <!-- Search Input -->
-                <div class="relative flex-grow">
-                    <span class="absolute inset-y-0 start-0 flex items-center ps-3.5 text-slate-400">
-                        <i class="fa-solid fa-magnifying-glass"></i>
-                    </span>
-                    <input type="text" id="search-input" oninput="renderVaultItems()" class="w-full ps-10 pe-4 py-2.5 rounded-xl bg-slate-50 dark:bg-vault-950 border border-slate-200 dark:border-slate-800 focus:border-emerald-500 outline-none text-sm" data-i18n-placeholder="searchPlaceholder" placeholder="ابحث بالاسم، اليوزر، البنك، الآيبان، أو الرابط...">
-                </div>
-
-                <!-- Filter & View Mode -->
-                <div class="flex items-center gap-2">
-                    <!-- Dynamic Filter Dropdown -->
-                    <select id="filter-select" onchange="renderVaultItems()" class="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-vault-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm font-medium outline-none focus:border-emerald-500">
-                        <option value="all" data-i18n="filterAll">عرض الكل</option>
-                    </select>
-
-                    <!-- View Toggle: Cards vs Table -->
-                    <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-vault-950 border border-slate-200 dark:border-slate-800">
-                        <button onclick="setViewMode('cards')" id="view-cards-btn" class="p-2 rounded-lg bg-white dark:bg-slate-800 text-emerald-500 shadow-sm" title="Cards View">
-                            <i class="fa-solid fa-grip"></i>
-                        </button>
-                        <button onclick="setViewMode('table')" id="view-table-btn" class="p-2 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200" title="Table View">
-                            <i class="fa-solid fa-table-list"></i>
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- ITEMS CONTAINER (Cards or Table) -->
-            <div id="items-container" class="min-h-[300px]">
-                <!-- Dynamically Populated -->
-            </div>
-
-        </section>
-    </main>
-
-    <!-- ==================== FOOTER WITH COPYRIGHT ==================== -->
-    <footer class="mt-auto border-t border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-vault-900/70 py-5 px-4">
-        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-            <div class="flex items-center gap-2">
-                <i class="fa-solid fa-shield-halved text-emerald-500"></i>
-                <span data-i18n="footerSecurityNote">تعمل الخزنة بتشفير محلي كامل دون إرسال بياناتك لأي خادم خارجي.</span>
-            </div>
-            <div class="font-bold text-slate-700 dark:text-slate-200 tracking-wide">
-                حقوق فكرية - Basheer Y Shrrah 2026
-            </div>
+        <div>
+          <h1 id="app-title" class="text-xl font-extrabold text-amber-400 tracking-tight">الخزنة</h1>
+          <p id="app-subtitle" class="text-xs text-slate-400">خزنة مشفرة ومتزامنة سحابياً</p>
         </div>
-    </footer>
+      </div>
 
-    <!-- ==================== MODALS ==================== -->
-
-    <!-- 1. ADD / EDIT SERVICE ACCOUNT MODAL -->
-    <div id="service-modal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-white dark:bg-vault-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-lg w-full p-6 shadow-2xl my-auto">
-            <div class="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-800">
-                <h3 class="text-lg font-extrabold flex items-center gap-2">
-                    <i class="fa-solid fa-globe text-emerald-500"></i>
-                    <span id="service-modal-title" data-i18n="addServiceModalTitle">إضافة حساب / خدمة جديدة</span>
-                </h3>
-                <button onclick="closeModal('service-modal')" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center hover:text-rose-500">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-
-            <form id="service-form" onsubmit="saveServiceEntry(event)" class="space-y-4 mt-4">
-                <input type="hidden" id="srv-id">
-                
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-xs font-bold mb-1" data-i18n="serviceNameLabel">اسم الخدمة / الموقع *</label>
-                        <input type="text" id="srv-name" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-vault-950 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 outline-none text-sm" placeholder="مثال: Gmail, GitHub, منصة أبشر">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold mb-1" data-i18n="serviceCategoryLabel">التصنيف</label>
-                        <select id="srv-category" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-vault-950 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 outline-none text-sm">
-                            <option value="عام" data-i18n="catGeneral">عام</option>
-                            <option value="حكومي" data-i18n="catGov">خدمات حكومية</option>
-                            <option value="تواصل اجتماعي" data-i18n="catSocial">تواصل اجتماعي</option>
-                            <option value="عمل وبرمجة" data-i18n="catWork">عمل وبرمجة</option>
-                            <option value="تسوق" data-i18n="catShopping">تسوق</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-bold mb-1" data-i18n="serviceUrlLabel">رابط الخدمة (URL)</label>
-                    <input type="url" id="srv-url" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-vault-950 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 outline-none text-sm ltr-force" placeholder="https://example.com">
-                </div>
-
-                <div>
-                    <label class="block text-xs font-bold mb-1" data-i18n="serviceUserLabel">اسم المستخدم / البريد *</label>
-                    <input type="text" id="srv-username" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-vault-950 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 outline-none text-sm ltr-force" placeholder="username or email">
-                </div>
-
-                <div>
-                    <div class="flex items-center justify-between mb-1">
-                        <label class="text-xs font-bold" data-i18n="servicePassLabel">كلمة المرور *</label>
-                        <button type="button" onclick="generateStrongPassword('srv-password')" class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1">
-                            <i class="fa-solid fa-wand-magic-sparkles"></i>
-                            <span data-i18n="generatePassBtn">توليد كلمة مرور قوية</span>
-                        </button>
-                    </div>
-                    <div class="relative">
-                        <input type="text" id="srv-password" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-vault-950 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 outline-none text-sm ltr-force font-mono">
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-bold mb-1" data-i18n="notesLabel">ملاحظات إضافية</label>
-                    <textarea id="srv-notes" rows="2" class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-vault-950 border border-slate-300 dark:border-slate-700 focus:border-emerald-500 outline-none text-sm" data-i18n-placeholder="notesPlaceholder" placeholder="أي تفاصيل إضافية..."></textarea>
-                </div>
-
-                <div class="flex justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
-                    <button type="button" onclick="closeModal('service-modal')" class="px-4 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold" data-i18n="cancelBtn">إلغاء</button>
-                    <button type="submit" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-600/20" data-i18n="saveBtn">حفظ في الخزنة</button>
-                </div>
-            </form>
+      <div class="flex items-center gap-3">
+        <div id="cloud-status" class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-800 border border-slate-700 text-slate-300">
+          <span id="cloud-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="cloud-text">جاري الاتصال...</span>
         </div>
+
+        <button onclick="toggleLanguage()" id="lang-btn" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-amber-400 transition">
+          English
+        </button>
+
+        <button onclick="logout()" id="logout-btn" class="hidden px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-xs font-bold text-rose-400 transition">
+          خروج
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-grow max-w-6xl w-full mx-auto px-4 py-8">
+
+    <div id="config-warning" class="hidden mb-6 p-4 rounded-xl bg-amber-500/10 border border-amber-500/40 text-amber-200 text-sm">
+      <p class="font-bold mb-1">⚠️ تنبيه: تعذر الاتصال بقاعدة بيانات Firebase.</p>
+      <p class="text-xs text-amber-300/90">تأكد من إنشاء Firestore Database في مشروع Firebase وتفعيل قواعد القراءة والكتابة.</p>
     </div>
 
-    <!-- 2. ADD / EDIT BANK ACCOUNT MODAL -->
-    <div id="bank-modal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-white dark:bg-vault-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-2xl w-full p-6 shadow-2xl my-auto">
-            <div class="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-800">
-                <h3 class="text-lg font-extrabold flex items-center gap-2">
-                    <i class="fa-solid fa-building-columns text-amber-500"></i>
-                    <span id="bank-modal-title" data-i18n="addBankModalTitle">إضافة حساب بنكي / بطاقة</span>
-                </h3>
-                <button onclick="closeModal('bank-modal')" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center hover:text-rose-500">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-
-            <form id="bank-form" onsubmit="saveBankEntry(event)" class="space-y-4 mt-4">
-                <input type="hidden" id="bnk-id">
-
-                <!-- Bank Info Section -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-bold mb-1" data-i18n="bankNameLabel">اسم البنك *</label>
-                        <input type="text" id="bnk-name" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-vault-950 border border-slate-300 dark:border-slate-700 focus:border-amber-500 outline-none text-sm" placeholder="مثال: مصرف الراجحي، البنك الأهلي">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold mb-1" data-i18n="nationalIdLabel">رقم الهوية / الإقامة</label>
-                        <input type="text" id="bnk-national-id" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-vault-950 border border-slate-300 dark:border-slate-700 focus:border-amber-500 outline-none text-sm ltr-force font-mono" placeholder="10XXXXXXXX">
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-bold mb-1" data-i18n="accountNumLabel">رقم الحساب</label>
-                        <input type="text" id="bnk-account-num" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-vault-950 border border-slate-300 dark:border-slate-700 focus:border-amber-500 outline-none text-sm ltr-force font-mono" placeholder="000000000000">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold mb-1" data-i18n="ibanLabel">رقم الآيبان (IBAN)</label>
-                        <input type="text" id="bnk-iban" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-vault-950 border border-slate-300 dark:border-slate-700 focus:border-amber-500 outline-none text-sm ltr-force font-mono uppercase" placeholder="SA00 0000 0000 0000 0000 0000">
-                    </div>
-                </div>
-
-                <!-- Card Details Box -->
-                <div class="p-3.5 rounded-2xl bg-slate-100/70 dark:bg-vault-950 border border-slate-200 dark:border-slate-800 space-y-3">
-                    <div class="text-xs font-extrabold text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
-                        <i class="fa-solid fa-credit-card"></i>
-                        <span data-i18n="cardSectionHeader">بيانات البطاقة البنكية</span>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
-                        <div class="sm:col-span-6">
-                            <label class="block text-xs font-bold mb-1" data-i18n="cardNumberLabel">رقم البطاقة</label>
-                            <input type="text" id="bnk-card-num" oninput="formatCardNumberInput(this)" maxlength="19" class="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-vault-900 border border-slate-300 dark:border-slate-700 focus:border-amber-500 outline-none text-sm ltr-force font-mono" placeholder="0000 0000 0000 0000">
-                        </div>
-                        <div class="sm:col-span-3">
-                            <label class="block text-xs font-bold mb-1" data-i18n="expiryDateLabel">تاريخ الصلاحية</label>
-                            <input type="text" id="bnk-expiry" oninput="formatExpiryInput(this)" maxlength="5" class="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-vault-900 border border-slate-300 dark:border-slate-700 focus:border-amber-500 outline-none text-sm ltr-force font-mono text-center" placeholder="MM/YY">
-                        </div>
-                        <div class="sm:col-span-3">
-                            <label class="block text-xs font-bold mb-1" data-i18n="cvvLabel">كود التأكيد (CVV)</label>
-                            <input type="text" id="bnk-cvv" maxlength="4" class="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-vault-900 border border-slate-300 dark:border-slate-700 focus:border-amber-500 outline-none text-sm ltr-force font-mono text-center" placeholder="123">
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Online Banking Credentials -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-bold mb-1" data-i18n="bankUsernameLabel">اسم المستخدم (تطبيق/موقع البنك)</label>
-                        <input type="text" id="bnk-username" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-vault-950 border border-slate-300 dark:border-slate-700 focus:border-amber-500 outline-none text-sm ltr-force" placeholder="Bank Username">
-                    </div>
-                    <div>
-                        <div class="flex items-center justify-between mb-1">
-                            <label class="text-xs font-bold" data-i18n="bankPasswordLabel">كلمة المرور للبنك</label>
-                            <button type="button" onclick="generateStrongPassword('bnk-password')" class="text-[11px] font-bold text-amber-600 dark:text-amber-400 hover:underline">
-                                <i class="fa-solid fa-wand-magic-sparkles"></i>
-                                <span data-i18n="generatePassBtn">توليد</span>
-                            </button>
-                        </div>
-                        <input type="text" id="bnk-password" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-vault-950 border border-slate-300 dark:border-slate-700 focus:border-amber-500 outline-none text-sm ltr-force font-mono" placeholder="••••••••">
-                    </div>
-                </div>
-
-                <div class="flex justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
-                    <button type="button" onclick="closeModal('bank-modal')" class="px-4 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold" data-i18n="cancelBtn">إلغاء</button>
-                    <button type="submit" class="px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold shadow-lg shadow-amber-500/20" data-i18n="saveBtn">حفظ في الخزنة</button>
-                </div>
-            </form>
+    <section id="auth-section" class="max-w-md mx-auto mt-4">
+      <div class="glass-card rounded-2xl p-6 sm:p-8 shadow-2xl">
+        <div class="grid grid-cols-3 gap-1 p-1 bg-slate-900/80 rounded-xl mb-6 border border-slate-800">
+          <button onclick="switchAuthTab('login')" id="tab-login" class="py-2 text-xs sm:text-sm font-bold rounded-lg bg-amber-500 text-slate-950 transition">دخول</button>
+          <button onclick="switchAuthTab('register')" id="tab-register" class="py-2 text-xs sm:text-sm font-bold rounded-lg text-slate-400 hover:text-white transition">حساب جديد</button>
+          <button onclick="switchAuthTab('recover')" id="tab-recover" class="py-2 text-xs sm:text-sm font-bold rounded-lg text-slate-400 hover:text-white transition">استرداد</button>
         </div>
-    </div>
 
-    <!-- 3. RECOVERY CODE DISPLAY MODAL (After Registration) -->
-    <div id="recovery-key-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white dark:bg-vault-900 border border-amber-500/40 rounded-3xl max-w-md w-full p-6 shadow-2xl text-center space-y-4">
-            <div class="w-14 h-14 rounded-2xl bg-amber-500/15 text-amber-500 flex items-center justify-center mx-auto text-2xl">
-                <i class="fa-solid fa-key"></i>
-            </div>
-            <h3 class="text-xl font-extrabold" data-i18n="saveRecoveryTitle">احفظ رمز استرداد الطوارئ!</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed" data-i18n="saveRecoveryDesc">
-                تم إنشاء حسابك بنجاح وتشفير قاعدة البيانات. احتفظ بهذا الرمز المرتبط ببريدك الإلكتروني، ستحتاجه في حال نسيت كلمة المرور أو اسم المستخدم:
-            </p>
-            <div class="p-4 rounded-2xl bg-slate-100 dark:bg-vault-950 border border-dashed border-amber-500 font-mono text-lg font-extrabold tracking-widest text-amber-600 dark:text-amber-400 select-all" id="generated-recovery-code">
-                KHZ-0000-0000
-            </div>
+        <form id="form-login" onsubmit="handleLogin(event)" class="space-y-4">
+          <div>
+            <label data-i18n="username" class="block text-xs font-bold text-slate-300 mb-1.5">اسم المستخدم</label>
+            <input type="text" id="login-username" required class="w-full px-4 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 focus:border-amber-500 focus:outline-none text-sm" placeholder="أدخل اسم المستخدم" />
+          </div>
+          <div>
+            <label data-i18n="password" class="block text-xs font-bold text-slate-300 mb-1.5">كلمة المرور الرئيسية</label>
+            <input type="password" id="login-password" required class="w-full px-4 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 focus:border-amber-500 focus:outline-none text-sm" placeholder="••••••••" />
+          </div>
+          <button type="submit" id="btn-login-submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-extrabold text-sm shadow-lg shadow-amber-500/20 transition">
+            فتح الخزنة 🔓
+          </button>
+        </form>
+
+        <form id="form-register" onsubmit="handleRegister(event)" class="space-y-4 hidden">
+          <div>
+            <label data-i18n="username" class="block text-xs font-bold text-slate-300 mb-1.5">اسم المستخدم (فريد)</label>
+            <input type="text" id="reg-username" required minlength="3" class="w-full px-4 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 focus:border-amber-500 focus:outline-none text-sm" placeholder="مثال: basheer80" />
+          </div>
+          <div>
+            <label data-i18n="email" class="block text-xs font-bold text-slate-300 mb-1.5">البريد الإلكتروني (للاسترداد)</label>
+            <input type="email" id="reg-email" required class="w-full px-4 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 focus:border-amber-500 focus:outline-none text-sm" placeholder="name@example.com" />
+          </div>
+          <div>
+            <label data-i18n="password" class="block text-xs font-bold text-slate-300 mb-1.5">كلمة المرور الرئيسية</label>
+            <input type="password" id="reg-password" required minlength="6" class="w-full px-4 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 focus:border-amber-500 focus:outline-none text-sm" placeholder="6 أحرف على الأقل" />
+          </div>
+          <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-700/80 text-xs text-slate-400">
+            🛡️ يتم تشفير بياناتك محلياً بكلمة مرورك قبل حفظها في السحابة. لا يمكن لأي شخص قراءتها بدون كلمة مرورك أو رمز الاسترداد.
+          </div>
+          <button type="submit" id="btn-reg-submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-slate-950 font-extrabold text-sm shadow-lg shadow-emerald-500/20 transition">
+            إنشاء الخزنة وحفظ رمز الاسترداد ✨
+          </button>
+        </form>
+
+        <div id="recovery-box" class="hidden mt-4 p-4 rounded-xl bg-amber-500/15 border border-amber-500/50 space-y-3">
+          <p class="text-xs font-bold text-amber-300">🔑 احتفظ برمز الاسترداد هذا في مكان آمن! ستحتاجه إذا نسيت كلمة المرور أو اسم المستخدم:</p>
+          <div class="flex items-center justify-between bg-slate-950 px-3 py-2 rounded-lg border border-amber-500/30">
+            <code id="generated-recovery-key" class="text-amber-400 font-mono text-sm font-bold select-all"></code>
+            <button type="button" onclick="copyText(document.getElementById('generated-recovery-key').innerText)" class="text-xs bg-amber-500 text-slate-950 px-2.5 py-1 rounded font-bold">نسخ</button>
+          </div>
+          <button type="button" onclick="proceedAfterRegister()" class="w-full py-2 rounded-lg bg-amber-500 text-slate-950 font-bold text-xs">
+            تم الحفظ، دخول إلى الخزنة الآن ←
+          </button>
+        </div>
+
+        <form id="form-recover" onsubmit="handleRecover(event)" class="space-y-4 hidden">
+          <div>
+            <label data-i18n="email" class="block text-xs font-bold text-slate-300 mb-1.5">البريد الإلكتروني المسجل</label>
+            <input type="email" id="rec-email" required class="w-full px-4 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 focus:border-amber-500 focus:outline-none text-sm" placeholder="name@example.com" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1.5">رمز الاسترداد الاحتياطي (Recovery Key)</label>
+            <input type="text" id="rec-key" required class="w-full px-4 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 focus:border-amber-500 focus:outline-none text-sm font-mono" placeholder="REC-XXXX-XXXX-XXXX" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1.5">كلمة المرور الرئيسية الجديدة</label>
+            <input type="password" id="rec-new-password" required minlength="6" class="w-full px-4 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 focus:border-amber-500 focus:outline-none text-sm" placeholder="كلمة المرور الجديدة" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-sm transition">
+            استرداد اسم المستخدم وتحديث كلمة المرور 🔄
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <section id="vault-section" class="hidden space-y-6">
+      <div class="glass-card rounded-2xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-extrabold text-white">
+            <span data-i18n="welcome">مرحباً،</span> <span id="display-username" class="text-amber-400"></span>
+          </h2>
+          <p class="text-xs text-slate-400 mt-0.5" id="last-sync-label">جميع سجلاتك مشفرة ومتزامنة مع السحابة تلقائياً.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="openModal('service')" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-amber-500/20 transition flex items-center gap-1.5">
+            <span>+</span> <span data-i18n="addService">إضافة خدمة / حساب</span>
+          </button>
+          <button onclick="openModal('bank')" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-emerald-500/20 transition flex items-center gap-1.5">
+            <span>+</span> <span data-i18n="addBank">إضافة حساب بنكي</span>
+          </button>
+          <button onclick="exportToExcel()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sky-400 font-bold text-xs sm:text-sm transition flex items-center gap-1.5">
+            <span>📊</span> <span data-i18n="exportExcel">تصدير Excel</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-1.5 bg-slate-900/90 p-1 rounded-xl border border-slate-800">
+          <button onclick="setFilter('all')" id="filter-all" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition">
+            <span data-i18n="all">الكل</span> (<span id="count-all">0</span>)
+          </button>
+          <button onclick="setFilter('services')" id="filter-services" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">
+            <span data-i18n="servicesTab">الخدمات واليوزرات</span> (<span id="count-services">0</span>)
+          </button>
+          <button onclick="setFilter('banks')" id="filter-banks" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">
+            <span data-i18n="banksTab">الحسابات البنكية</span> (<span id="count-banks">0</span>)
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2 flex-grow sm:max-w-md">
+          <input type="text" id="search-input" oninput="renderItems()" placeholder="ابحث بالاسم، البنك، الآيبان، اليوزر..." class="w-full px-3.5 py-2 rounded-xl bg-slate-900/90 border border-slate-700 focus:border-amber-500 focus:outline-none text-xs sm:text-sm" />
+          <button onclick="toggleViewMode()" id="view-toggle-btn" title="تبديل العرض" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 whitespace-nowrap">
+            📋 جدول
+          </button>
+        </div>
+      </div>
+
+      <div id="items-container"></div>
+    </section>
+  </main>
+
+  <div id="item-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="glass-card rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-700 my-8">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+        <h3 id="modal-title" class="text-lg font-extrabold text-amber-400">إضافة عنصر جديد</h3>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-white text-xl font-bold">&times;</button>
+      </div>
+
+      <form id="item-form" onsubmit="saveItem(event)" class="space-y-4">
+        <input type="hidden" id="edit-id" />
+        <input type="hidden" id="item-type" />
+
+        <div id="fields-service" class="space-y-3 hidden">
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">اسم الخدمة / الموقع *</label>
+            <input type="text" id="srv-name" class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 focus:border-amber-500 focus:outline-none text-sm" placeholder="مثال: منصة أبشر / Gmail" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">رابط الخدمة (URL)</label>
+            <input type="url" id="srv-url" dir="ltr" class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 focus:border-amber-500 focus:outline-none text-sm" placeholder="https://example.com" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">اسم المستخدم / اليوزر *</label>
+            <input type="text" id="srv-username" dir="ltr" class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 focus:border-amber-500 focus:outline-none text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">كلمة المرور *</label>
             <div class="flex gap-2">
-                <button onclick="copyText(document.getElementById('generated-recovery-code').innerText)" class="flex-1 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold">
-                    <i class="fa-solid fa-copy me-1"></i>
-                    <span data-i18n="copyCodeBtn">نسخ الرمز</span>
-                </button>
-                <button onclick="closeModal('recovery-key-modal'); enterVaultDashboard();" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">
-                    <span data-i18n="continueToVaultBtn">متابعة إلى الخزنة</span>
-                </button>
+              <input type="text" id="srv-password" dir="ltr" class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 focus:border-amber-500 focus:outline-none text-sm font-mono" />
+              <button type="button" onclick="generateStrongPassword('srv-password')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-amber-400 whitespace-nowrap">توليد 🎲</button>
             </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">ملاحظات إضافية</label>
+            <textarea id="srv-notes" rows="2" class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 focus:border-amber-500 focus:outline-none text-sm"></textarea>
+          </div>
         </div>
-    </div>
 
-    <!-- 4. BACKUP & RESTORE MODAL -->
-    <div id="backup-modal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white dark:bg-vault-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
-            <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
-                <h3 class="text-base font-extrabold flex items-center gap-2">
-                    <i class="fa-solid fa-shield-halved text-emerald-500"></i>
-                    <span data-i18n="backupModalTitle">النسخ الاحتياطي المشفر والاستعادة</span>
-                </h3>
-                <button onclick="closeModal('backup-modal')" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
+        <div id="fields-bank" class="space-y-3 hidden max-h-[65vh] overflow-y-auto custom-scrollbar px-1">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-300 mb-1">اسم البنك *</label>
+              <input type="text" id="bnk-name" class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 focus:border-emerald-500 focus:outline-none text-sm" placeholder="مثال: مصرف الراجحي / الأهلي" />
             </div>
-
-            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed" data-i18n="backupModalDesc">
-                يمكنك تحميل نسخة احتياطية مشفرة بصيغة JSON لنقل بياناتك بين الأجهزة أو حفظها في مستودعك الخاص.
-            </p>
-
-            <div class="space-y-3">
-                <button onclick="downloadEncryptedBackup()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center justify-center gap-2">
-                    <i class="fa-solid fa-download"></i>
-                    <span data-i18n="downloadBackupBtn">تحميل نسخة احتياطية مشفرة (.json)</span>
-                </button>
-
-                <label class="w-full py-3 rounded-xl bg-slate-100 dark:bg-vault-950 border border-dashed border-slate-300 dark:border-slate-700 hover:border-emerald-500 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition">
-                    <i class="fa-solid fa-upload text-emerald-500"></i>
-                    <span data-i18n="restoreBackupBtn">استعادة من ملف نسخة احتياطية</span>
-                    <input type="file" accept=".json" onchange="restoreEncryptedBackup(event)" class="hidden">
-                </label>
+            <div>
+              <label class="block text-xs font-bold text-slate-300 mb-1">رقم الهوية / الإقامة</label>
+              <input type="text" id="bnk-id-number" dir="ltr" class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 focus:border-emerald-500 focus:outline-none text-sm font-mono" placeholder="10XXXXXXXX" />
             </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-300 mb-1">رقم الحساب</label>
+              <input type="text" id="bnk-account" dir="ltr" class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 focus:border-emerald-500 focus:outline-none text-sm font-mono" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-300 mb-1">رقم الآيبان (IBAN)</label>
+              <input type="text" id="bnk-iban" dir="ltr" class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 focus:border-emerald-500 focus:outline-none text-sm font-mono uppercase" placeholder="SA0000000000000000000000" />
+            </div>
+          </div>
+
+          <div class="border-t border-slate-800 pt-2">
+            <p class="text-xs font-bold text-emerald-400 mb-2">💳 بيانات البطاقة البنكية</p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div class="sm:col-span-3">
+                <label class="block text-xs font-bold text-slate-300 mb-1">رقم البطاقة</label>
+                <input type="text" id="bnk-card-number" dir="ltr" class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 focus:border-emerald-500 focus:outline-none text-sm font-mono" placeholder="0000 0000 0000 0000" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-bold text-slate-300 mb-1">تاريخ الصلاحية (MM/YY)</label>
+                <input type="text" id="bnk-card-expiry" dir="ltr" class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 focus:border-emerald-500 focus:outline-none text-sm font-mono" placeholder="12/28" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-300 mb-1">كود التأكيد (CVV)</label>
+                <input type="text" id="bnk-card-cvv" dir="ltr" maxlength="4" class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 focus:border-emerald-500 focus:outline-none text-sm font-mono" placeholder="123" />
+              </div>
+            </div>
+          </div>
+
+          <div class="border-t border-slate-800 pt-2">
+            <p class="text-xs font-bold text-sky-400 mb-2">📱 بيانات الدخول لتطبيق البنك / الإنترنت البنكي</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-300 mb-1">اسم المستخدم للبنك</label>
+                <input type="text" id="bnk-username" dir="ltr" class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 focus:border-emerald-500 focus:outline-none text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-300 mb-1">كلمة مرور البنك</label>
+                <input type="text" id="bnk-password" dir="ltr" class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 focus:border-emerald-500 focus:outline-none text-sm font-mono" />
+              </div>
+            </div>
+          </div>
         </div>
-    </div>
 
-    <!-- 5. GITHUB PAGES HOSTING GUIDE MODAL -->
-    <div id="github-modal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-white dark:bg-vault-900 border border-slate-200 dark:border-slate-800 rounded-3xl max-w-xl w-full p-6 shadow-2xl space-y-4 my-auto">
-            <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
-                <h3 class="text-lg font-extrabold flex items-center gap-2">
-                    <i class="fa-brands fa-github text-xl"></i>
-                    <span data-i18n="ghGuideTitle">تشغيل برنامج الخزنة مجاناً على GitHub Pages</span>
-                </h3>
-                <button onclick="closeModal('github-modal')" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-
-            <div class="space-y-3 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-vault-950 border border-slate-200 dark:border-slate-800">
-                    <div class="font-bold text-emerald-500 mb-1" data-i18n="ghStep1Title">1. إنشاء مستودع جديد (Repository)</div>
-                    <p data-i18n="ghStep1Desc">سجل الدخول إلى حسابك في GitHub وأنشئ مستودعاً جديداً باسم <code class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-mono">al-khaznah</code> (يمكنك جعله خاصاً Private أو عاماً Public).</p>
-                </div>
-
-                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-vault-950 border border-slate-200 dark:border-slate-800">
-                    <div class="font-bold text-emerald-500 mb-1" data-i18n="ghStep2Title">2. رفع ملف البرنامج (index.html)</div>
-                    <p data-i18n="ghStep2Desc">ارفع هذا الملف الواحد باسم <code class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-mono">index.html</code> إلى المستودع. البرنامج مهيأ للعمل بدون أي خادم خارجي مع تشفير كامل في المتصفح.</p>
-                </div>
-
-                <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-vault-950 border border-slate-200 dark:border-slate-800">
-                    <div class="font-bold text-emerald-500 mb-1" data-i18n="ghStep3Title">3. تفعيل GitHub Pages</div>
-                    <p data-i18n="ghStep3Desc">من إعدادات المستودع (Settings &gt; Pages)، اختر الفرع <code class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-mono">main</code> ثم اضغط Save. ستحصل فوراً على رابط آمن (HTTPS) لفتح خزنتك من أي مكان!</p>
-                </div>
-            </div>
-
-            <div class="flex justify-end pt-2">
-                <button onclick="closeModal('github-modal')" class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold" data-i18n="gotItBtn">فهمت ذلك</button>
-            </div>
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
+          <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300">إلغاء</button>
+          <button type="submit" id="save-item-btn" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm">حفظ في الخزنة 💾</button>
         </div>
+      </form>
     </div>
+  </div>
 
-    <!-- ==================== JAVASCRIPT LOGIC ==================== -->
-    <script>
-        /**
-         * ============================================================================
-         * APPLICATION: الخزنة (Al-Khaznah)
-         * AUTHOR / COPYRIGHT: حقوق فكرية - Basheer Y Shrrah 2026
-         * ARCHITECTURE: Zero-Knowledge Client-Side AES-GCM 256-bit Encrypted Vault
-         * ============================================================================
-         */
+  <footer class="w-full border-t border-slate-800/80 bg-slate-950/60 py-4 text-center text-xs text-slate-400">
+    <p class="font-semibold">حقوق فكرية - Basheer Y Shrrah 2026 &copy; | Al-Khaznah Secure Vault</p>
+  </footer>
 
-        // Optional Cloud Sync Hook (Firebase Ready Architecture)
-        const CLOUD_SYNC_CONFIG = {
-            enabled: false, // Set to true and add Firebase config if cloud sync is desired later
-            provider: 'local-encrypted-db'
-        };
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-        // Storage Keys
-        const STORAGE_KEY_USER = 'alkhaznah_user_profile_v1';
-        const STORAGE_KEY_VAULT = 'alkhaznah_encrypted_vault_v1';
+    const firebaseConfig = {
+      apiKey: "AIzaSyCZV-cCGNHvT4vR2cmkwdwYPj4yCqKEwuM",
+      authDomain: "al-khaznah-vault.firebaseapp.com",
+      projectId: "al-khaznah-vault",
+      storageBucket: "al-khaznah-vault.firebasestorage.app",
+      messagingSenderId: "937460344612",
+      appId: "1:937460344612:web:94a168bfa41e65badc75b1"
+    };
 
-        // Global Runtime State
-        let currentLang = 'ar';
-        let currentCategory = 'services'; // 'services' | 'banks'
-        let currentViewMode = 'cards';    // 'cards' | 'table'
-        let sessionCryptoKey = null;      // Derived AES-GCM CryptoKey kept ONLY in RAM
-        let decryptedVaultData = {
-            services: [],
-            banks: []
-        };
-        let revealedSecrets = new Set();  // Tracks which item IDs have visible passwords/CVVs
+    let db = null;
 
-        // ==================== TRANSLATIONS DICTIONARY ====================
-        const i18n = {
-            ar: {
-                appName: "الخزنة",
-                appTagline: "خزنتك الرقمية المشفرة والآمنة",
-                githubGuideBtn: "استضافة GitHub",
-                lockVault: "قفل الخزنة",
-                encryptionBadge: "تشفير محلي AES-256-GCM آمن",
-                loginTab: "دخول",
-                registerTab: "حساب جديد",
-                recoverTab: "استرداد",
-                welcomeBack: "مرحباً بك في الخزنة",
-                loginSubtitle: "أدخل بيانات الدخول لفتح قاعدة البيانات المشفرة",
-                usernameLabel: "اسم المستخدم",
-                usernamePlaceholder: "أدخل اسم المستخدم",
-                masterPasswordLabel: "كلمة المرور الرئيسية",
-                passwordPlaceholder: "••••••••••••",
-                forgotCredentialsLink: "نسيت اسم المستخدم أو كلمة المرور؟",
-                unlockBtn: "فتح الخزنة",
-                createVaultTitle: "إنشاء خزنة جديدة",
-                createVaultSubtitle: "أنشئ حسابك الرئيسي لتشفير وحفظ بياناتك بأمان",
-                emailLabel: "البريد الإلكتروني (للاسترداد)",
-                strongPassPlaceholder: "اختر كلمة مرور قوية (6 أحرف على الأقل)",
-                confirmPasswordLabel: "تأكيد كلمة المرور",
-                confirmPassPlaceholder: "أعد كتابة كلمة المرور",
-                recoveryKeyNotice: "عند التسجيل ستحصل على 'رمز استرداد الطوارئ' مرتبط ببريدك الإلكتروني لاستعادة الحساب وتحديث كلمة المرور عند النسيان.",
-                createAccountBtn: "إنشاء الحساب وبدء الحفظ",
-                recoverTitle: "استرداد الحساب عبر البريد",
-                recoverSubtitle: "أدخل بريدك الإلكتروني المسجل لاسترجاع اسم المستخدم وإعادة تعيين كلمة المرور",
-                registeredEmailLabel: "البريد الإلكتروني المسجل",
-                recoveryCodeLabel: "رمز الاسترداد المرسل لبريدك / المحفوظ",
-                newPasswordLabel: "كلمة المرور الجديدة",
-                newPassPlaceholder: "أدخل كلمة المرور الجديدة",
-                sendCodeBtn: "إرسال الرمز للبريد",
-                resetPassBtn: "استرداد وتحديث",
-                vaultStatusActive: "الخزنة مفتوحة ومحمية بالتشفير",
-                helloUser: "أهلاً بك،",
-                servicesCountLabel: "الخدمات واليوزرات",
-                banksCountLabel: "الحسابات البنكية",
-                exportExcelBtn: "تصدير Excel",
-                backupBtn: "نسخ احتياطي",
-                tabServices: "الحسابات والخدمات",
-                tabBanks: "الحسابات البنكية",
-                addServiceBtn: "إضافة حساب / خدمة",
-                addBankBtn: "إضافة حساب بنكي",
-                searchPlaceholder: "ابحث بالاسم، اليوزر، البنك، الآيبان، أو الرابط...",
-                filterAll: "عرض الكل",
-                footerSecurityNote: "تعمل الخزنة بتشفير محلي كامل دون إرسال بياناتك لأي خادم خارجي.",
-                addServiceModalTitle: "إضافة حساب / خدمة جديدة",
-                editServiceModalTitle: "تعديل بيانات الخدمة",
-                serviceNameLabel: "اسم الخدمة / الموقع *",
-                serviceCategoryLabel: "التصنيف",
-                catGeneral: "عام",
-                catGov: "خدمات حكومية",
-                catSocial: "تواصل اجتماعي",
-                catWork: "عمل وبرمجة",
-                catShopping: "تسوق",
-                serviceUrlLabel: "رابط الخدمة (URL)",
-                serviceUserLabel: "اسم المستخدم / البريد *",
-                servicePassLabel: "كلمة المرور *",
-                generatePassBtn: "توليد كلمة مرور قوية",
-                notesLabel: "ملاحظات إضافية",
-                notesPlaceholder: "أي تفاصيل إضافية...",
-                cancelBtn: "إلغاء",
-                saveBtn: "حفظ في الخزنة",
-                addBankModalTitle: "إضافة حساب بنكي / بطاقة",
-                editBankModalTitle: "تعديل الحساب البنكي",
-                bankNameLabel: "اسم البنك *",
-                nationalIdLabel: "رقم الهوية / الإقامة",
-                accountNumLabel: "رقم الحساب",
-                ibanLabel: "رقم الآيبان (IBAN)",
-                cardSectionHeader: "بيانات البطاقة البنكية",
-                cardNumberLabel: "رقم البطاقة",
-                expiryDateLabel: "تاريخ الصلاحية",
-                cvvLabel: "كود التأكيد (CVV)",
-                bankUsernameLabel: "اسم المستخدم (تطبيق/موقع البنك)",
-                bankPasswordLabel: "كلمة المرور للبنك",
-                saveRecoveryTitle: "احفظ رمز استرداد الطوارئ!",
-                saveRecoveryDesc: "تم إنشاء حسابك بنجاح وتشفير قاعدة البيانات. احتفظ بهذا الرمز المرتبط ببريدك الإلكتروني، ستحتاجه في حال نسيت كلمة المرور أو اسم المستخدم:",
-                copyCodeBtn: "نسخ الرمز",
-                continueToVaultBtn: "متابعة إلى الخزنة",
-                backupModalTitle: "النسخ الاحتياطي المشفر والاستعادة",
-                backupModalDesc: "يمكنك تحميل نسخة احتياطية مشفرة بصيغة JSON لنقل بياناتك بين الأجهزة أو حفظها في مستودعك الخاص.",
-                downloadBackupBtn: "تحميل نسخة احتياطية مشفرة (.json)",
-                restoreBackupBtn: "استعادة من ملف نسخة احتياطية",
-                ghGuideTitle: "تشغيل برنامج الخزنة مجاناً على GitHub Pages",
-                ghStep1Title: "1. إنشاء مستودع جديد (Repository)",
-                ghStep1Desc: "سجل الدخول إلى حسابك في GitHub وأنشئ مستودعاً جديداً باسم al-khaznah (يمكنك جعله خاصاً Private أو عاماً Public).",
-                ghStep2Title: "2. رفع ملف البرنامج (index.html)",
-                ghStep2Desc: "ارفع هذا الملف الواحد باسم index.html إلى المستودع. البرنامج مهيأ للعمل بدون أي خادم خارجي مع تشفير كامل في المتصفح.",
-                ghStep3Title: "3. تفعيل GitHub Pages",
-                ghStep3Desc: "من إعدادات المستودع (Settings > Pages)، اختر الفرع main ثم اضغط Save. ستحصل فوراً على رابط آمن (HTTPS) لفتح خزنتك من أي مكان!",
-                gotItBtn: "فهمت ذلك",
-                emptyServicesTitle: "لا توجد حسابات أو خدمات محفوظة بعد",
-                emptyServicesDesc: "اضغط على زر 'إضافة حساب / خدمة' لحفظ أول يوزر وكلمة مرور بأمان.",
-                emptyBanksTitle: "لا توجد حسابات بنكية محفوظة بعد",
-                emptyBanksDesc: "اضغط على زر 'إضافة حساب بنكي' لحفظ الآيبان وبيانات البطاقات المشفرة.",
-                copiedToast: "تم النسخ إلى الحافظة بنجاح!",
-                savedToast: "تم الحفظ وتشفير البيانات بنجاح!",
-                deletedToast: "تم حذف السجل من الخزنة.",
-                invalidLoginToast: "اسم المستخدم أو كلمة المرور غير صحيحة!",
-                noAccountToast: "لا يوجد حساب مسجل بعد. يرجى إنشاء حساب جديد أولاً.",
-                passMismatchToast: "كلمتا المرور غير متطابقتين!",
-                exportSuccessToast: "تم تصدير البيانات إلى ملف Excel بنجاح!"
-            },
-            en: {
-                appName: "Al-Khaznah",
-                appTagline: "Your Encrypted Digital Vault",
-                githubGuideBtn: "GitHub Hosting",
-                lockVault: "Lock Vault",
-                encryptionBadge: "Local AES-256-GCM Encryption",
-                loginTab: "Login",
-                registerTab: "Register",
-                recoverTab: "Recover",
-                welcomeBack: "Welcome to Al-Khaznah",
-                loginSubtitle: "Enter your credentials to unlock your encrypted database",
-                usernameLabel: "Username",
-                usernamePlaceholder: "Enter username",
-                masterPasswordLabel: "Master Password",
-                passwordPlaceholder: "••••••••••••",
-                forgotCredentialsLink: "Forgot username or password?",
-                unlockBtn: "Unlock Vault",
-                createVaultTitle: "Create New Vault",
-                createVaultSubtitle: "Set up your master account to encrypt and store your data",
-                emailLabel: "Email Address (For Recovery)",
-                strongPassPlaceholder: "Choose a strong password (min 6 chars)",
-                confirmPasswordLabel: "Confirm Password",
-                confirmPassPlaceholder: "Re-enter master password",
-                recoveryKeyNotice: "Upon registration, you will receive an 'Emergency Recovery Code' linked to your email to recover your username and reset your password.",
-                createAccountBtn: "Create Account & Start",
-                recoverTitle: "Email Account Recovery",
-                recoverSubtitle: "Enter your registered email to retrieve your username and reset your password",
-                registeredEmailLabel: "Registered Email",
-                recoveryCodeLabel: "Recovery Code Sent / Saved",
-                newPasswordLabel: "New Master Password",
-                newPassPlaceholder: "Enter new password",
-                sendCodeBtn: "Send Code to Email",
-                resetPassBtn: "Recover & Reset",
-                vaultStatusActive: "Vault Unlocked & Encrypted",
-                helloUser: "Welcome,",
-                servicesCountLabel: "Services & Logins",
-                banksCountLabel: "Bank Accounts",
-                exportExcelBtn: "Export Excel",
-                backupBtn: "Backup",
-                tabServices: "Accounts & Services",
-                tabBanks: "Bank Accounts",
-                addServiceBtn: "Add Service / Login",
-                addBankBtn: "Add Bank Account",
-                searchPlaceholder: "Search by name, username, bank, IBAN, or URL...",
-                filterAll: "Show All",
-                footerSecurityNote: "Al-Khaznah runs with full client-side encryption; no data is sent to external servers.",
-                addServiceModalTitle: "Add New Service / Account",
-                editServiceModalTitle: "Edit Service Account",
-                serviceNameLabel: "Service / Website Name *",
-                serviceCategoryLabel: "Category",
-                catGeneral: "General",
-                catGov: "Government",
-                catSocial: "Social Media",
-                catWork: "Work & Dev",
-                catShopping: "Shopping",
-                serviceUrlLabel: "Service URL",
-                serviceUserLabel: "Username / Email *",
-                servicePassLabel: "Password *",
-                generatePassBtn: "Generate Strong Password",
-                notesLabel: "Additional Notes",
-                notesPlaceholder: "Any extra notes...",
-                cancelBtn: "Cancel",
-                saveBtn: "Save to Vault",
-                addBankModalTitle: "Add Bank Account / Card",
-                editBankModalTitle: "Edit Bank Account",
-                bankNameLabel: "Bank Name *",
-                nationalIdLabel: "National ID / Iqama",
-                accountNumLabel: "Account Number",
-                ibanLabel: "IBAN Number",
-                cardSectionHeader: "Bank Card Details",
-                cardNumberLabel: "Card Number",
-                expiryDateLabel: "Expiry Date",
-                cvvLabel: "Security Code (CVV)",
-                bankUsernameLabel: "Online Banking Username",
-                bankPasswordLabel: "Online Banking Password",
-                saveRecoveryTitle: "Save Your Emergency Recovery Code!",
-                saveRecoveryDesc: "Your account is created and encrypted. Keep this recovery code linked to your email safe in case you forget your credentials:",
-                copyCodeBtn: "Copy Code",
-                continueToVaultBtn: "Continue to Vault",
-                backupModalTitle: "Encrypted Backup & Restore",
-                backupModalDesc: "Download an encrypted JSON backup file to transfer your vault across devices or store safely.",
-                downloadBackupBtn: "Download Encrypted Backup (.json)",
-                restoreBackupBtn: "Restore from Backup File",
-                ghGuideTitle: "Host Al-Khaznah Free on GitHub Pages",
-                ghStep1Title: "1. Create a New Repository",
-                ghStep1Desc: "Log into GitHub and create a new repository named al-khaznah (Private or Public).",
-                ghStep2Title: "2. Upload index.html",
-                ghStep2Desc: "Upload this single index.html file to your repository. It requires zero backend and encrypts everything in your browser.",
-                ghStep3Title: "3. Enable GitHub Pages",
-                ghStep3Desc: "Go to Repository Settings > Pages, select the main branch and click Save. You will immediately get a secure HTTPS URL!",
-                gotItBtn: "Got It",
-                emptyServicesTitle: "No Services or Accounts Saved Yet",
-                emptyServicesDesc: "Click 'Add Service / Login' to securely store your first credentials.",
-                emptyBanksTitle: "No Bank Accounts Saved Yet",
-                emptyBanksDesc: "Click 'Add Bank Account' to store your IBAN and encrypted card details.",
-                copiedToast: "Copied to clipboard!",
-                savedToast: "Encrypted and saved to vault!",
-                deletedToast: "Entry deleted from vault.",
-                invalidLoginToast: "Invalid username or master password!",
-                noAccountToast: "No account found. Please register a new account first.",
-                passMismatchToast: "Passwords do not match!",
-                exportSuccessToast: "Exported to Excel successfully!"
-            }
-        };
+    try {
+      const app = initializeApp(firebaseConfig);
+      db = getFirestore(app);
+      updateCloudStatus('online', 'متصل بالسحابة');
+    } catch (e) {
+      console.error(e);
+      document.getElementById('config-warning').classList.remove('hidden');
+      updateCloudStatus('offline', 'خطأ في الاتصال');
+    }
 
-        // ==================== WEB CRYPTO API (AES-GCM 256-BIT) ====================
-        const enc = new TextEncoder();
-        const dec = new TextDecoder();
+    function updateCloudStatus(state, text) {
+      const box = document.getElementById('cloud-status');
+      const dot = document.getElementById('cloud-dot');
+      const label = document.getElementById('cloud-text');
+      box.classList.remove('hidden');
+      label.innerText = text;
+      dot.className = 'w-2 h-2 rounded-full ' + (state === 'online' ? 'bg-emerald-400' : 'bg-rose-500');
+    }
 
-        function bufToBase64(buffer) {
-            const bytes = new Uint8Array(buffer);
-            let binary = '';
-            for (let i = 0; i < bytes.byteLength; i++) {
-                binary += String.fromCharCode(bytes[i]);
-            }
-            return btoa(binary);
+    async function sha256(str) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function deriveKey(password, saltHex) {
+      const enc = new TextEncoder();
+      const keyMaterial = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+      const salt = new Uint8Array(saltHex.match(/.{1,2}/g).map(byte => parseInt(byte, 16)));
+      return crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
+        keyMaterial,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['encrypt', 'decrypt']
+      );
+    }
+
+    async function encryptData(dataObj, password, saltHex) {
+      const key = await deriveKey(password, saltHex);
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const encoded = new TextEncoder().encode(JSON.stringify(dataObj));
+      const ciphertext = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, encoded);
+      return {
+        iv: Array.from(iv).map(b => b.toString(16).padStart(2, '0')).join(''),
+        data: Array.from(new Uint8Array(ciphertext)).map(b => b.toString(16).padStart(2, '0')).join('')
+      };
+    }
+
+    async function decryptData(encryptedObj, password, saltHex) {
+      const key = await deriveKey(password, saltHex);
+      const iv = new Uint8Array(encryptedObj.iv.match(/.{1,2}/g).map(byte => parseInt(byte, 16)));
+      const data = new Uint8Array(encryptedObj.data.match(/.{1,2}/g).map(byte => parseInt(byte, 16)));
+      const decrypted = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, data);
+      return JSON.parse(new TextDecoder().decode(decrypted));
+    }
+
+    function generateSalt() {
+      return Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function generateRecoveryCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = 'REC-';
+      for (let i = 0; i < 12; i++) {
+        if (i > 0 && i % 4 === 0) code += '-';
+        code += chars[Math.floor(Math.random() * chars.length)];
+      }
+      return code;
+    }
+
+    let currentUser = null;
+    let vaultItems = [];
+    let currentFilter = 'all';
+    let viewMode = 'cards';
+    let lang = 'ar';
+    let unsubscribeSnapshot = null;
+    let revealedSecrets = new Set();
+
+    window.switchAuthTab = (tab) => {
+      ['login', 'register', 'recover'].forEach(t => {
+        document.getElementById(`form-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`tab-${t}`);
+        if (t === tab) {
+          btn.className = 'py-2 text-xs sm:text-sm font-bold rounded-lg bg-amber-500 text-slate-950 transition';
+        } else {
+          btn.className = 'py-2 text-xs sm:text-sm font-bold rounded-lg text-slate-400 hover:text-white transition';
+        }
+      });
+      document.getElementById('recovery-box').classList.add('hidden');
+    };
+
+    window.handleRegister = async (e) => {
+      e.preventDefault();
+      if (!db) return showToast('تأكد من إنشاء قاعدة بيانات Firestore في Firebase!', 'error');
+
+      const username = document.getElementById('reg-username').value.trim().toLowerCase();
+      const email = document.getElementById('reg-email').value.trim().toLowerCase();
+      const password = document.getElementById('reg-password').value;
+
+      const btn = document.getElementById('btn-reg-submit');
+      btn.disabled = true;
+      btn.innerText = 'جاري إنشاء الخزنة المشفرة...';
+
+      try {
+        const userRef = doc(db, 'vaults', username);
+        const existing = await getDoc(userRef);
+        if (existing.exists()) {
+          btn.disabled = false;
+          btn.innerText = 'إنشاء الخزنة وحفظ رمز الاسترداد ✨';
+          return showToast('اسم المستخدم محجوز مسبقاً، اختر اسماً آخر.', 'error');
         }
 
-        function base64ToBuf(base64) {
-            const binary = atob(base64);
-            const bytes = new Uint8Array(binary.length);
-            for (let i = 0; i < binary.length; i++) {
-                bytes[i] = binary.charCodeAt(i);
-            }
-            return bytes.buffer;
-        }
-
-        // Derive AES-GCM key from Master Password + Salt using PBKDF2
-        async function deriveKeyFromPassword(password, saltBase64) {
-            const salt = base64ToBuf(saltBase64);
-            const keyMaterial = await window.crypto.subtle.importKey(
-                'raw',
-                enc.encode(password),
-                { name: 'PBKDF2' },
-                false,
-                ['deriveKey']
-            );
-            return window.crypto.subtle.deriveKey(
-                {
-                    name: 'PBKDF2',
-                    salt: salt,
-                    iterations: 120000,
-                    hash: 'SHA-256'
-                },
-                keyMaterial,
-                { name: 'AES-GCM', length: 256 },
-                false,
-                ['encrypt', 'decrypt']
-            );
-        }
-
-        // Hash password for authentication verification
-        async function hashString(str) {
-            const digest = await window.crypto.subtle.digest('SHA-256', enc.encode(str));
-            return bufToBase64(digest);
-        }
-
-        // Encrypt JSON object with AES-GCM
-        async function encryptVaultObject(dataObj, cryptoKey) {
-            const iv = window.crypto.getRandomValues(new Uint8Array(12));
-            const encodedData = enc.encode(JSON.stringify(dataObj));
-            const ciphertext = await window.crypto.subtle.encrypt(
-                { name: 'AES-GCM', iv: iv },
-                cryptoKey,
-                encodedData
-            );
-            return {
-                iv: bufToBase64(iv),
-                ciphertext: bufToBase64(ciphertext)
-            };
-        }
-
-        // Decrypt JSON object with AES-GCM
-        async function decryptVaultObject(encryptedPayload, cryptoKey) {
-            const iv = new Uint8Array(base64ToBuf(encryptedPayload.iv));
-            const ciphertext = base64ToBuf(encryptedPayload.ciphertext);
-            const decryptedBuf = await window.crypto.subtle.decrypt(
-                { name: 'AES-GCM', iv: iv },
-                cryptoKey,
-                ciphertext
-            );
-            return JSON.parse(dec.decode(decryptedBuf));
-        }
-
-        // Persist encrypted vault to localStorage
-        async function persistVaultToStorage() {
-            if (!sessionCryptoKey) return;
-            const encrypted = await encryptVaultObject(decryptedVaultData, sessionCryptoKey);
-            localStorage.setItem(STORAGE_KEY_VAULT, JSON.stringify(encrypted));
-        }
-
-        // ==================== AUTHENTICATION & RECOVERY ====================
-        function switchAuthTab(tab) {
-            ['login', 'register', 'recover'].forEach(t => {
-                document.getElementById(`form-${t}`).classList.toggle('hidden', t !== tab);
-                const btn = document.getElementById(`tab-${t}`);
-                if (t === tab) {
-                    btn.className = 'py-2 text-xs sm:text-sm font-bold rounded-xl transition bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-sm';
-                } else {
-                    btn.className = 'py-2 text-xs sm:text-sm font-bold rounded-xl transition text-slate-500 hover:text-slate-800 dark:hover:text-slate-200';
-                }
-            });
-        }
-
-        async function handleRegister(e) {
-            e.preventDefault();
-            const username = document.getElementById('reg-username').value.trim();
-            const email = document.getElementById('reg-email').value.trim().toLowerCase();
-            const password = document.getElementById('reg-password').value;
-            const confirm = document.getElementById('reg-confirm').value;
-
-            if (password !== confirm) {
-                showToast(i18n[currentLang].passMismatchToast, 'error');
-                return;
-            }
-
-            // Generate cryptographic salt and recovery code
-            const salt = bufToBase64(window.crypto.getRandomValues(new Uint8Array(16)));
-            const recoveryCode = 'KHZ-' + Math.random().toString(36).substring(2, 6).toUpperCase() + '-' + Math.random().toString(36).substring(2, 6).toUpperCase();
-            
-            const passwordHash = await hashString(password + salt);
-            const recoveryHash = await hashString(recoveryCode + email);
-
-            // Derive primary vault encryption key
-            sessionCryptoKey = await deriveKeyFromPassword(password, salt);
-
-            // Also encrypt a recovery copy of the vault data using the recoveryCode+email key
-            // so even if master password is forgotten, data can be re-encrypted cleanly!
-            const recoveryKey = await deriveKeyFromPassword(recoveryCode + email, salt);
-            decryptedVaultData = { services: [], banks: [] };
-            const recoveryBackup = await encryptVaultObject(decryptedVaultData, recoveryKey);
-
-            const userProfile = {
-                username,
-                email,
-                salt,
-                passwordHash,
-                recoveryHash,
-                recoveryCodeHint: recoveryCode, // Stored locally to simulate email delivery on static GitHub Pages
-                recoveryVaultShadow: recoveryBackup,
-                createdAt: new Date().toISOString()
-            };
-
-            localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(userProfile));
-            await persistVaultToStorage();
-
-            document.getElementById('generated-recovery-code').innerText = recoveryCode;
-            openModal('recovery-key-modal');
-        }
-
-        async function handleLogin(e) {
-            e.preventDefault();
-            const username = document.getElementById('login-username').value.trim();
-            const password = document.getElementById('login-password').value;
-
-            const rawProfile = localStorage.getItem(STORAGE_KEY_USER);
-            if (!rawProfile) {
-                showToast(i18n[currentLang].noAccountToast, 'error');
-                switchAuthTab('register');
-                return;
-            }
-
-            const profile = JSON.parse(rawProfile);
-            const inputHash = await hashString(password + profile.salt);
-
-            if (username.toLowerCase() !== profile.username.toLowerCase() || inputHash !== profile.passwordHash) {
-                showToast(i18n[currentLang].invalidLoginToast, 'error');
-                return;
-            }
-
-            try {
-                sessionCryptoKey = await deriveKeyFromPassword(password, profile.salt);
-                const rawVault = localStorage.getItem(STORAGE_KEY_VAULT);
-                if (rawVault) {
-                    decryptedVaultData = await decryptVaultObject(JSON.parse(rawVault), sessionCryptoKey);
-                } else {
-                    decryptedVaultData = { services: [], banks: [] };
-                }
-                document.getElementById('login-password').value = '';
-                enterVaultDashboard();
-            } catch (err) {
-                console.error(err);
-                showToast('Decryption failed!', 'error');
-            }
-        }
-
-        function sendSimulatedRecoveryEmail() {
-            const email = document.getElementById('rec-email').value.trim().toLowerCase();
-            const rawProfile = localStorage.getItem(STORAGE_KEY_USER);
-            if (!rawProfile) {
-                showToast(i18n[currentLang].noAccountToast, 'error');
-                return;
-            }
-            const profile = JSON.parse(rawProfile);
-            if (email !== profile.email.toLowerCase()) {
-                showToast(currentLang === 'ar' ? 'البريد الإلكتروني غير مطابق للحساب المسجل!' : 'Email does not match registered account!', 'error');
-                return;
-            }
-
-            // Reveal username & populate recovery simulation notice
-            const userBox = document.getElementById('recovered-username-box');
-            userBox.classList.remove('hidden');
-            userBox.innerHTML = currentLang === 'ar'
-                ? `تم التحقق من البريد! اسم المستخدم الخاص بك هو: <span class="underline">${profile.username}</span><br>رمز الاسترداد المرسل لبريدك: <span class="font-mono">${profile.recoveryCodeHint}</span>`
-                : `Email Verified! Your username is: <span class="underline">${profile.username}</span><br>Recovery code sent: <span class="font-mono">${profile.recoveryCodeHint}</span>`;
-            
-            document.getElementById('rec-code').value = profile.recoveryCodeHint;
-            showToast(currentLang === 'ar' ? 'تم إرسال بيانات الاسترداد إلى بريدك الإلكتروني' : 'Recovery details sent to your email', 'success');
-        }
-
-        async function handleRecovery(e) {
-            e.preventDefault();
-            const email = document.getElementById('rec-email').value.trim().toLowerCase();
-            const code = document.getElementById('rec-code').value.trim().toUpperCase();
-            const newPassword = document.getElementById('rec-new-password').value;
-
-            const rawProfile = localStorage.getItem(STORAGE_KEY_USER);
-            if (!rawProfile) {
-                showToast(i18n[currentLang].noAccountToast, 'error');
-                return;
-            }
-
-            const profile = JSON.parse(rawProfile);
-            const verifyHash = await hashString(code + email);
-
-            if (email !== profile.email.toLowerCase() || verifyHash !== profile.recoveryHash) {
-                showToast(currentLang === 'ar' ? 'بيانات الاسترداد أو الرمز غير صحيح!' : 'Invalid email or recovery code!', 'error');
-                return;
-            }
-
-            try {
-                // Recover data from shadow encrypted vault using recovery key
-                const recoveryKey = await deriveKeyFromPassword(code + email, profile.salt);
-                if (profile.recoveryVaultShadow) {
-                    decryptedVaultData = await decryptVaultObject(profile.recoveryVaultShadow, recoveryKey);
-                } else {
-                    decryptedVaultData = { services: [], banks: [] };
-                }
-
-                // Re-encrypt with the new master password
-                const newPasswordHash = await hashString(newPassword + profile.salt);
-                sessionCryptoKey = await deriveKeyFromPassword(newPassword, profile.salt);
-                
-                profile.passwordHash = newPasswordHash;
-                localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(profile));
-                await persistVaultToStorage();
-
-                showToast(currentLang === 'ar' ? 'تم استرداد الحساب وتحديث كلمة المرور بنجاح!' : 'Account recovered & password updated!', 'success');
-                enterVaultDashboard();
-            } catch (err) {
-                console.error(err);
-                showToast('Recovery decryption error', 'error');
-            }
-        }
-
-        // Update shadow recovery vault whenever data changes so recovery always stays up to date
-        async function syncRecoveryShadow() {
-            const rawProfile = localStorage.getItem(STORAGE_KEY_USER);
-            if (!rawProfile) return;
-            const profile = JSON.parse(rawProfile);
-            if (profile.recoveryCodeHint && profile.email && profile.salt) {
-                const recoveryKey = await deriveKeyFromPassword(profile.recoveryCodeHint + profile.email, profile.salt);
-                profile.recoveryVaultShadow = await encryptVaultObject(decryptedVaultData, recoveryKey);
-                localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(profile));
-            }
-        }
-
-        function enterVaultDashboard() {
-            const profile = JSON.parse(localStorage.getItem(STORAGE_KEY_USER));
-            document.getElementById('display-username').innerText = profile.username;
-            document.getElementById('display-email').innerText = profile.email;
-
-            document.getElementById('auth-section').classList.add('hidden');
-            document.getElementById('vault-section').classList.remove('hidden');
-            document.getElementById('lock-btn').classList.remove('hidden');
-
-            updateDashboardStats();
-            updateFilterDropdown();
-            renderVaultItems();
-        }
-
-        function lockVault() {
-            sessionCryptoKey = null;
-            decryptedVaultData = { services: [], banks: [] };
-            revealedSecrets.clear();
-
-            document.getElementById('vault-section').classList.add('hidden');
-            document.getElementById('lock-btn').classList.add('hidden');
-            document.getElementById('auth-section').classList.remove('hidden');
-            switchAuthTab('login');
-            showToast(currentLang === 'ar' ? 'تم قفل الخزنة وتأمين البيانات' : 'Vault locked securely', 'info');
-        }
-
-        // ==================== VAULT MANAGEMENT (CRUD) ====================
-        function switchVaultCategory(category) {
-            currentCategory = category;
-            const srvBtn = document.getElementById('cat-btn-services');
-            const bnkBtn = document.getElementById('cat-btn-banks');
-            const addLabel = document.getElementById('add-btn-label');
-
-            if (category === 'services') {
-                srvBtn.className = 'flex-1 sm:flex-initial px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 bg-emerald-600 text-white shadow';
-                bnkBtn.className = 'flex-1 sm:flex-initial px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800';
-                addLabel.setAttribute('data-i18n', 'addServiceBtn');
-                addLabel.innerText = i18n[currentLang].addServiceBtn;
-            } else {
-                bnkBtn.className = 'flex-1 sm:flex-initial px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 bg-amber-500 text-slate-950 shadow';
-                srvBtn.className = 'flex-1 sm:flex-initial px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800';
-                addLabel.setAttribute('data-i18n', 'addBankBtn');
-                addLabel.innerText = i18n[currentLang].addBankBtn;
-            }
-
-            document.getElementById('search-input').value = '';
-            updateFilterDropdown();
-            renderVaultItems();
-        }
-
-        function setViewMode(mode) {
-            currentViewMode = mode;
-            const cardsBtn = document.getElementById('view-cards-btn');
-            const tableBtn = document.getElementById('view-table-btn');
-
-            if (mode === 'cards') {
-                cardsBtn.className = 'p-2 rounded-lg bg-white dark:bg-slate-800 text-emerald-500 shadow-sm';
-                tableBtn.className = 'p-2 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200';
-            } else {
-                tableBtn.className = 'p-2 rounded-lg bg-white dark:bg-slate-800 text-emerald-500 shadow-sm';
-                cardsBtn.className = 'p-2 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200';
-            }
-            renderVaultItems();
-        }
-
-        function updateFilterDropdown() {
-            const select = document.getElementById('filter-select');
-            select.innerHTML = `<option value="all">${i18n[currentLang].filterAll}</option>`;
-
-            if (currentCategory === 'services') {
-                const categories = [...new Set(decryptedVaultData.services.map(s => s.category).filter(Boolean))];
-                categories.forEach(cat => {
-                    select.innerHTML += `<option value="${escapeHtml(cat)}">${escapeHtml(cat)}</option>`;
-                });
-            } else {
-                const banks = [...new Set(decryptedVaultData.banks.map(b => b.bankName).filter(Boolean))];
-                banks.forEach(bank => {
-                    select.innerHTML += `<option value="${escapeHtml(bank)}">${escapeHtml(bank)}</option>`;
-                });
-            }
-        }
-
-        function updateDashboardStats() {
-            document.getElementById('stat-services').innerText = decryptedVaultData.services.length;
-            document.getElementById('stat-banks').innerText = decryptedVaultData.banks.length;
-        }
-
-        function openAddEntryModal() {
-            if (currentCategory === 'services') {
-                document.getElementById('service-form').reset();
-                document.getElementById('srv-id').value = '';
-                document.getElementById('service-modal-title').innerText = i18n[currentLang].addServiceModalTitle;
-                openModal('service-modal');
-            } else {
-                document.getElementById('bank-form').reset();
-                document.getElementById('bnk-id').value = '';
-                document.getElementById('bank-modal-title').innerText = i18n[currentLang].addBankModalTitle;
-                openModal('bank-modal');
-            }
-        }
-
-        async function saveServiceEntry(e) {
-            e.preventDefault();
-            const id = document.getElementById('srv-id').value || 'srv_' + Date.now();
-            const entry = {
-                id,
-                name: document.getElementById('srv-name').value.trim(),
-                category: document.getElementById('srv-category').value,
-                url: document.getElementById('srv-url').value.trim(),
-                username: document.getElementById('srv-username').value.trim(),
-                password: document.getElementById('srv-password').value,
-                notes: document.getElementById('srv-notes').value.trim(),
-                updatedAt: new Date().toISOString()
-            };
-
-            const existingIdx = decryptedVaultData.services.findIndex(item => item.id === id);
-            if (existingIdx > -1) {
-                decryptedVaultData.services[existingIdx] = entry;
-            } else {
-                decryptedVaultData.services.unshift(entry);
-            }
-
-            await persistVaultToStorage();
-            await syncRecoveryShadow();
-            closeModal('service-modal');
-            updateDashboardStats();
-            updateFilterDropdown();
-            renderVaultItems();
-            showToast(i18n[currentLang].savedToast, 'success');
-        }
-
-        function editServiceEntry(id) {
-            const item = decryptedVaultData.services.find(s => s.id === id);
-            if (!item) return;
-
-            document.getElementById('srv-id').value = item.id;
-            document.getElementById('srv-name').value = item.name;
-            document.getElementById('srv-category').value = item.category || 'عام';
-            document.getElementById('srv-url').value = item.url || '';
-            document.getElementById('srv-username').value = item.username;
-            document.getElementById('srv-password').value = item.password;
-            document.getElementById('srv-notes').value = item.notes || '';
-            document.getElementById('service-modal-title').innerText = i18n[currentLang].editServiceModalTitle;
-            openModal('service-modal');
-        }
-
-        async function saveBankEntry(e) {
-            e.preventDefault();
-            const id = document.getElementById('bnk-id').value || 'bnk_' + Date.now();
-            const entry = {
-                id,
-                bankName: document.getElementById('bnk-name').value.trim(),
-                nationalId: document.getElementById('bnk-national-id').value.trim(),
-                accountNumber: document.getElementById('bnk-account-num').value.trim(),
-                iban: document.getElementById('bnk-iban').value.trim().toUpperCase(),
-                cardNumber: document.getElementById('bnk-card-num').value.trim(),
-                expiryDate: document.getElementById('bnk-expiry').value.trim(),
-                cvv: document.getElementById('bnk-cvv').value.trim(),
-                username: document.getElementById('bnk-username').value.trim(),
-                password: document.getElementById('bnk-password').value,
-                updatedAt: new Date().toISOString()
-            };
-
-            const existingIdx = decryptedVaultData.banks.findIndex(item => item.id === id);
-            if (existingIdx > -1) {
-                decryptedVaultData.banks[existingIdx] = entry;
-            } else {
-                decryptedVaultData.banks.unshift(entry);
-            }
-
-            await persistVaultToStorage();
-            await syncRecoveryShadow();
-            closeModal('bank-modal');
-            updateDashboardStats();
-            updateFilterDropdown();
-            renderVaultItems();
-            showToast(i18n[currentLang].savedToast, 'success');
-        }
-
-        function editBankEntry(id) {
-            const item = decryptedVaultData.banks.find(b => b.id === id);
-            if (!item) return;
-
-            document.getElementById('bnk-id').value = item.id;
-            document.getElementById('bnk-name').value = item.bankName;
-            document.getElementById('bnk-national-id').value = item.nationalId || '';
-            document.getElementById('bnk-account-num').value = item.accountNumber || '';
-            document.getElementById('bnk-iban').value = item.iban || '';
-            document.getElementById('bnk-card-num').value = item.cardNumber || '';
-            document.getElementById('bnk-expiry').value = item.expiryDate || '';
-            document.getElementById('bnk-cvv').value = item.cvv || '';
-            document.getElementById('bnk-username').value = item.username || '';
-            document.getElementById('bnk-password').value = item.password || '';
-            document.getElementById('bank-modal-title').innerText = i18n[currentLang].editBankModalTitle;
-            openModal('bank-modal');
-        }
-
-        async function deleteEntry(type, id) {
-            if (type === 'services') {
-                decryptedVaultData.services = decryptedVaultData.services.filter(item => item.id !== id);
-            } else {
-                decryptedVaultData.banks = decryptedVaultData.banks.filter(item => item.id !== id);
-            }
-            await persistVaultToStorage();
-            await syncRecoveryShadow();
-            updateDashboardStats();
-            updateFilterDropdown();
-            renderVaultItems();
-            showToast(i18n[currentLang].deletedToast, 'info');
-        }
-
-        function toggleSecretReveal(id) {
-            if (revealedSecrets.has(id)) {
-                revealedSecrets.delete(id);
-            } else {
-                revealedSecrets.add(id);
-            }
-            renderVaultItems();
-        }
-
-        // ==================== RENDERING VAULT ITEMS ====================
-        function renderVaultItems() {
-            const container = document.getElementById('items-container');
-            const query = document.getElementById('search-input').value.trim().toLowerCase();
-            const filterVal = document.getElementById('filter-select').value;
-
-            if (currentCategory === 'services') {
-                let list = decryptedVaultData.services.filter(item => {
-                    const matchesFilter = filterVal === 'all' || item.category === filterVal;
-                    const matchesQuery = !query || 
-                        item.name.toLowerCase().includes(query) ||
-                        item.username.toLowerCase().includes(query) ||
-                        (item.url && item.url.toLowerCase().includes(query)) ||
-                        (item.notes && item.notes.toLowerCase().includes(query));
-                    return matchesFilter && matchesQuery;
-                });
-
-                if (list.length === 0) {
-                    container.innerHTML = renderEmptyState(
-                        'fa-key',
-                        i18n[currentLang].emptyServicesTitle,
-                        i18n[currentLang].emptyServicesDesc
-                    );
-                    return;
-                }
-
-                container.innerHTML = currentViewMode === 'cards'
-                    ? renderServiceCards(list)
-                    : renderServiceTable(list);
-
-            } else {
-                let list = decryptedVaultData.banks.filter(item => {
-                    const matchesFilter = filterVal === 'all' || item.bankName === filterVal;
-                    const matchesQuery = !query ||
-                        item.bankName.toLowerCase().includes(query) ||
-                        (item.iban && item.iban.toLowerCase().includes(query)) ||
-                        (item.accountNumber && item.accountNumber.toLowerCase().includes(query)) ||
-                        (item.nationalId && item.nationalId.toLowerCase().includes(query)) ||
-                        (item.cardNumber && item.cardNumber.toLowerCase().includes(query)) ||
-                        (item.username && item.username.toLowerCase().includes(query));
-                    return matchesFilter && matchesQuery;
-                });
-
-                if (list.length === 0) {
-                    container.innerHTML = renderEmptyState(
-                        'fa-building-columns',
-                        i18n[currentLang].emptyBanksTitle,
-                        i18n[currentLang].emptyBanksDesc
-                    );
-                    return;
-                }
-
-                container.innerHTML = currentViewMode === 'cards'
-                    ? renderBankCards(list)
-                    : renderBankTable(list);
-            }
-        }
-
-        function renderEmptyState(icon, title, desc) {
-            return `
-                <div class="bg-white dark:bg-vault-900 border border-dashed border-slate-300 dark:border-slate-800 rounded-3xl p-12 text-center">
-                    <div class="w-16 h-16 rounded-2xl bg-slate-100 dark:bg-vault-950 text-slate-400 flex items-center justify-center mx-auto mb-4 text-2xl">
-                        <i class="fa-solid ${icon}"></i>
-                    </div>
-                    <h3 class="text-base font-bold mb-1">${escapeHtml(title)}</h3>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">${escapeHtml(desc)}</p>
-                </div>
-            `;
-        }
-
-        function renderServiceCards(list) {
-            return `<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">` + list.map(item => {
-                const isRevealed = revealedSecrets.has(item.id);
-                const maskedPass = '••••••••••••';
-                return `
-                    <div class="bg-white dark:bg-vault-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-500/50 rounded-3xl p-5 shadow-sm transition flex flex-col justify-between gap-4">
-                        <div>
-                            <!-- Card Header -->
-                            <div class="flex items-start justify-between gap-2 mb-3">
-                                <div class="flex items-center gap-3">
-                                    <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-extrabold text-base">
-                                        ${escapeHtml(item.name.charAt(0).toUpperCase())}
-                                    </div>
-                                    <div>
-                                        <h4 class="font-bold text-base leading-tight">${escapeHtml(item.name)}</h4>
-                                        <span class="inline-block mt-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
-                                            ${escapeHtml(item.category || '')}
-                                        </span>
-                                    </div>
-                                </div>
-                                <div class="flex items-center gap-1">
-                                    <button onclick="editServiceEntry('${item.id}')" class="p-2 rounded-lg text-slate-400 hover:text-emerald-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Edit">
-                                        <i class="fa-solid fa-pen-to-square text-xs"></i>
-                                    </button>
-                                    <button onclick="deleteEntry('services', '${item.id}')" class="p-2 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Delete">
-                                        <i class="fa-solid fa-trash text-xs"></i>
-                                    </button>
-                                </div>
-                            </div>
-
-                            <!-- URL Link -->
-                            ${item.url ? `
-                                <div class="mb-3 flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 dark:bg-vault-950 border border-slate-200/70 dark:border-slate-800 text-xs">
-                                    <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="text-emerald-600 dark:text-emerald-400 hover:underline truncate ltr-force flex items-center gap-1.5">
-                                        <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
-                                        <span>${escapeHtml(item.url)}</span>
-                                    </a>
-                                    <button onclick="copyText('${escapeJs(item.url)}')" class="text-slate-400 hover:text-emerald-500 shrink-0" title="Copy URL">
-                                        <i class="fa-regular fa-copy"></i>
-                                    </button>
-                                </div>
-                            ` : ''}
-
-                            <!-- Credentials Fields -->
-                            <div class="space-y-2 text-xs">
-                                <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-vault-950">
-                                    <span class="text-slate-400">${currentLang === 'ar' ? 'المستخدم:' : 'User:'}</span>
-                                    <div class="flex items-center gap-2 font-mono font-semibold">
-                                        <span class="ltr-force select-all">${escapeHtml(item.username)}</span>
-                                        <button onclick="copyText('${escapeJs(item.username)}')" class="text-slate-400 hover:text-emerald-500">
-                                            <i class="fa-regular fa-copy"></i>
-                                        </button>
-                                    </div>
-                                </div>
-
-                                <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-vault-950">
-                                    <span class="text-slate-400">${currentLang === 'ar' ? 'كلمة المرور:' : 'Pass:'}</span>
-                                    <div class="flex items-center gap-2 font-mono font-semibold">
-                                        <span class="ltr-force">${isRevealed ? escapeHtml(item.password) : maskedPass}</span>
-                                        <button onclick="toggleSecretReveal('${item.id}')" class="text-slate-400 hover:text-amber-500">
-                                            <i class="fa-solid ${isRevealed ? 'fa-eye-slash' : 'fa-eye'}"></i>
-                                        </button>
-                                        <button onclick="copyText('${escapeJs(item.password)}')" class="text-slate-400 hover:text-emerald-500">
-                                            <i class="fa-regular fa-copy"></i>
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-
-                            ${item.notes ? `<p class="mt-3 text-[11px] text-slate-500 dark:text-slate-400 bg-slate-50/50 dark:bg-vault-950/50 p-2 rounded-lg">${escapeHtml(item.notes)}</p>` : ''}
-                        </div>
-                    </div>
-                `;
-            }).join('') + `</div>`;
-        }
-
-        function renderServiceTable(list) {
-            return `
-                <div class="bg-white dark:bg-vault-900 border border-slate-200 dark:border-slate-800 rounded-3xl overflow-hidden shadow-sm">
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-xs sm:text-sm text-start">
-                            <thead class="bg-slate-50 dark:bg-vault-950 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
-                                <tr>
-                                    <th class="py-3.5 px-4 text-start">${currentLang === 'ar' ? 'الخدمة' : 'Service'}</th>
-                                    <th class="py-3.5 px-4 text-start">${currentLang === 'ar' ? 'الرابط' : 'URL'}</th>
-                                    <th class="py-3.5 px-4 text-start">${currentLang === 'ar' ? 'اسم المستخدم' : 'Username'}</th>
-                                    <th class="py-3.5 px-4 text-start">${currentLang === 'ar' ? 'كلمة المرور' : 'Password'}</th>
-                                    <th class="py-3.5 px-4 text-center">${currentLang === 'ar' ? 'إجراءات' : 'Actions'}</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
-                                ${list.map(item => {
-                                    const isRevealed = revealedSecrets.has(item.id);
-                                    return `
-                                        <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
-                                            <td class="py-3 px-4 font-bold">${escapeHtml(item.name)}</td>
-                                            <td class="py-3 px-4">
-                                                ${item.url ? `<a href="${escapeHtml(item.url)}" target="_blank" class="text-emerald-500 hover:underline ltr-force inline-block max-w-[160px] truncate">${escapeHtml(item.url)}</a>` : '-'}
-                                            </td>
-                                            <td class="py-3 px-4 font-mono">
-                                                <div class="flex items-center gap-2">
-                                                    <span>${escapeHtml(item.username)}</span>
-                                                    <button onclick="copyText('${escapeJs(item.username)}')" class="text-slate-400 hover:text-emerald-500"><i class="fa-regular fa-copy"></i></button>
-                                                </div>
-                                            </td>
-                                            <td class="py-3 px-4 font-mono">
-                                                <div class="flex items-center gap-2">
-                                                    <span>${isRevealed ? escapeHtml(item.password) : '••••••••'}</span>
-                                                    <button onclick="toggleSecretReveal('${item.id}')" class="text-slate-400 hover:text-amber-500"><i class="fa-solid ${isRevealed ? 'fa-eye-slash' : 'fa-eye'}"></i></button>
-                                                    <button onclick="copyText('${escapeJs(item.password)}')" class="text-slate-400 hover:text-emerald-500"><i class="fa-regular fa-copy"></i></button>
-                                                </div>
-                                            </td>
-                                            <td class="py-3 px-4 text-center">
-                                                <button onclick="editServiceEntry('${item.id}')" class="p-1.5 text-slate-400 hover:text-emerald-500"><i class="fa-solid fa-pen"></i></button>
-                                                <button onclick="deleteEntry('services', '${item.id}')" class="p-1.5 text-slate-400 hover:text-rose-500"><i class="fa-solid fa-trash"></i></button>
-                                            </td>
-                                        </tr>
-                                    `;
-                                }).join('')}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            `;
-        }
-
-        function renderBankCards(list) {
-            return `<div class="grid grid-cols-1 lg:grid-cols-2 gap-5">` + list.map(item => {
-                const isRevealed = revealedSecrets.has(item.id);
-                return `
-                    <div class="bg-white dark:bg-vault-900 border border-slate-200 dark:border-slate-800 hover:border-amber-500/50 rounded-3xl p-5 shadow-sm transition space-y-4">
-                        <!-- Bank Header -->
-                        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-                            <div class="flex items-center gap-3">
-                                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 text-slate-950 flex items-center justify-center text-lg shadow">
-                                    <i class="fa-solid fa-building-columns"></i>
-                                </div>
-                                <div>
-                                    <h4 class="font-extrabold text-base">${escapeHtml(item.bankName)}</h4>
-                                    ${item.nationalId ? `<p class="text-[11px] text-slate-500 font-mono">ID: ${escapeHtml(item.nationalId)}</p>` : ''}
-                                </div>
-                            </div>
-                            <div class="flex items-center gap-1">
-                                <button onclick="toggleSecretReveal('${item.id}')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold text-amber-600 dark:text-amber-400">
-                                    <i class="fa-solid ${isRevealed ? 'fa-eye-slash' : 'fa-eye'} me-1"></i>
-                                    <span>${isRevealed ? (currentLang === 'ar' ? 'إخفاء' : 'Hide') : (currentLang === 'ar' ? 'إظهار' : 'Show')}</span>
-                                </button>
-                                <button onclick="editBankEntry('${item.id}')" class="p-2 rounded-lg text-slate-400 hover:text-emerald-500"><i class="fa-solid fa-pen-to-square"></i></button>
-                                <button onclick="deleteEntry('banks', '${item.id}')" class="p-2 rounded-lg text-slate-400 hover:text-rose-500"><i class="fa-solid fa-trash"></i></button>
-                            </div>
-                        </div>
-
-                        <!-- Account & IBAN Grid -->
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-                            <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-vault-950 flex items-center justify-between">
-                                <div>
-                                    <div class="text-[10px] text-slate-400">${currentLang === 'ar' ? 'رقم الحساب' : 'Account No.'}</div>
-                                    <div class="font-mono font-bold mt-0.5 ltr-force">${escapeHtml(item.accountNumber || '-')}</div>
-                                </div>
-                                ${item.accountNumber ? `<button onclick="copyText('${escapeJs(item.accountNumber)}')" class="text-slate-400 hover:text-emerald-500 p-1"><i class="fa-regular fa-copy"></i></button>` : ''}
-                            </div>
-
-                            <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-vault-950 flex items-center justify-between">
-                                <div class="overflow-hidden">
-                                    <div class="text-[10px] text-slate-400">${currentLang === 'ar' ? 'رقم الآيبان (IBAN)' : 'IBAN'}</div>
-                                    <div class="font-mono font-bold mt-0.5 ltr-force truncate">${escapeHtml(item.iban || '-')}</div>
-                                </div>
-                                ${item.iban ? `<button onclick="copyText('${escapeJs(item.iban)}')" class="text-slate-400 hover:text-emerald-500 p-1 shrink-0"><i class="fa-regular fa-copy"></i></button>` : ''}
-                            </div>
-                        </div>
-
-                        <!-- Visual Bank Card Strip -->
-                        ${item.cardNumber ? `
-                            <div class="p-4 rounded-2xl bg-gradient-to-r from-slate-800 to-slate-950 text-white border border-slate-700/80 space-y-3">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-[10px] uppercase tracking-widest text-amber-400 font-bold">BANK CARD</span>
-                                    <button onclick="copyText('${escapeJs(item.cardNumber.replace(/\s+/g, ''))}')" class="text-xs text-slate-300 hover:text-white flex items-center gap-1">
-                                        <i class="fa-regular fa-copy"></i>
-                                        <span>${currentLang === 'ar' ? 'نسخ الرقم' : 'Copy'}</span>
-                                    </button>
-                                </div>
-                                <div class="font-mono text-base sm:text-lg tracking-widest font-bold ltr-force">
-                                    ${isRevealed ? escapeHtml(item.cardNumber) : maskCardNumber(item.cardNumber)}
-                                </div>
-                                <div class="flex items-center justify-between text-xs pt-1 border-t border-slate-700/60">
-                                    <div>
-                                        <span class="text-slate-400 text-[10px] me-1">EXP:</span>
-                                        <span class="font-mono font-bold">${escapeHtml(item.expiryDate || '--/--')}</span>
-                                    </div>
-                                    <div class="flex items-center gap-2">
-                                        <span class="text-slate-400 text-[10px]">CVV:</span>
-                                        <span class="font-mono font-bold text-amber-400">${isRevealed ? escapeHtml(item.cvv || '***') : '***'}</span>
-                                        ${item.cvv ? `<button onclick="copyText('${escapeJs(item.cvv)}')" class="text-slate-400 hover:text-white"><i class="fa-regular fa-copy"></i></button>` : ''}
-                                    </div>
-                                </div>
-                            </div>
-                        ` : ''}
-
-                        <!-- Online Banking Login -->
-                        ${(item.username || item.password) ? `
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs pt-1">
-                                <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-vault-950 flex items-center justify-between">
-                                    <span class="text-slate-400">${currentLang === 'ar' ? 'يوزر البنك:' : 'User:'}</span>
-                                    <div class="flex items-center gap-1.5 font-mono font-bold">
-                                        <span class="ltr-force">${escapeHtml(item.username || '-')}</span>
-                                        ${item.username ? `<button onclick="copyText('${escapeJs(item.username)}')" class="text-slate-400 hover:text-emerald-500"><i class="fa-regular fa-copy"></i></button>` : ''}
-                                    </div>
-                                </div>
-                                <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-vault-950 flex items-center justify-between">
-                                    <span class="text-slate-400">${currentLang === 'ar' ? 'الرقم السري:' : 'Pass:'}</span>
-                                    <div class="flex items-center gap-1.5 font-mono font-bold">
-                                        <span class="ltr-force">${isRevealed ? escapeHtml(item.password || '-') : '••••••••'}</span>
-                                        ${item.password ? `<button onclick="copyText('${escapeJs(item.password)}')" class="text-slate-400 hover:text-emerald-500"><i class="fa-regular fa-copy"></i></button>` : ''}
-                                    </div>
-                                </div>
-                            </div>
-                        ` : ''}
-                    </div>
-                `;
-            }).join('') + `</div>`;
-        }
-
-        function renderBankTable(list) {
-            return `
-                <div class="bg-white dark:bg-vault-900 border border-slate-200 dark:border-slate-800 rounded-3xl overflow-hidden shadow-sm">
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-xs text-start">
-                            <thead class="bg-slate-50 dark:bg-vault-950 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
-                                <tr>
-                                    <th class="py-3.5 px-3 text-start">${currentLang === 'ar' ? 'البنك' : 'Bank'}</th>
-                                    <th class="py-3.5 px-3 text-start">${currentLang === 'ar' ? 'الهوية' : 'ID'}</th>
-                                    <th class="py-3.5 px-3 text-start">${currentLang === 'ar' ? 'الحساب / الآيبان' : 'Account / IBAN'}</th>
-                                    <th class="py-3.5 px-3 text-start">${currentLang === 'ar' ? 'البطاقة' : 'Card'}</th>
-                                    <th class="py-3.5 px-3 text-start">${currentLang === 'ar' ? 'دخول البنك' : 'Login'}</th>
-                                    <th class="py-3.5 px-3 text-center">${currentLang === 'ar' ? 'إجراءات' : 'Actions'}</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
-                                ${list.map(item => {
-                                    const isRevealed = revealedSecrets.has(item.id);
-                                    return `
-                                        <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
-                                            <td class="py-3 px-3 font-bold">${escapeHtml(item.bankName)}</td>
-                                            <td class="py-3 px-3 font-mono">${escapeHtml(item.nationalId || '-')}</td>
-                                            <td class="py-3 px-3 font-mono">
-                                                <div>${escapeHtml(item.accountNumber || '-')}</div>
-                                                <div class="text-[11px] text-emerald-500 flex items-center gap-1">
-                                                    <span>${escapeHtml(item.iban || '')}</span>
-                                                    ${item.iban ? `<button onclick="copyText('${escapeJs(item.iban)}')"><i class="fa-regular fa-copy"></i></button>` : ''}
-                                                </div>
-                                            </td>
-                                            <td class="py-3 px-3 font-mono">
-                                                <div>${item.cardNumber ? (isRevealed ? escapeHtml(item.cardNumber) : maskCardNumber(item.cardNumber)) : '-'}</div>
-                                                <div class="text-[10px] text-slate-400">EXP: ${escapeHtml(item.expiryDate || '-')} | CVV: ${isRevealed ? escapeHtml(item.cvv || '-') : '***'}</div>
-                                            </td>
-                                            <td class="py-3 px-3 font-mono">
-                                                <div>${escapeHtml(item.username || '-')}</div>
-                                                <div class="text-slate-400">${isRevealed ? escapeHtml(item.password || '-') : '••••••'}</div>
-                                            </td>
-                                            <td class="py-3 px-3 text-center whitespace-nowrap">
-                                                <button onclick="toggleSecretReveal('${item.id}')" class="p-1.5 text-amber-500"><i class="fa-solid ${isRevealed ? 'fa-eye-slash' : 'fa-eye'}"></i></button>
-                                                <button onclick="editBankEntry('${item.id}')" class="p-1.5 text-slate-400 hover:text-emerald-500"><i class="fa-solid fa-pen"></i></button>
-                                                <button onclick="deleteEntry('banks', '${item.id}')" class="p-1.5 text-slate-400 hover:text-rose-500"><i class="fa-solid fa-trash"></i></button>
-                                            </td>
-                                        </tr>
-                                    `;
-                                }).join('')}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            `;
-        }
-
-        // ==================== EXCEL EXPORT (SHEETJS) ====================
-        function exportToExcel() {
-            if (typeof XLSX === 'undefined') {
-                showToast('Excel library loading, please try again.', 'error');
-                return;
-            }
-
-            const wb = XLSX.utils.book_new();
-
-            // Sheet 1: Services & Accounts
-            const servicesRows = decryptedVaultData.services.map(s => ({
-                [currentLang === 'ar' ? 'اسم الخدمة' : 'Service Name']: s.name,
-                [currentLang === 'ar' ? 'التصنيف' : 'Category']: s.category,
-                [currentLang === 'ar' ? 'رابط الخدمة' : 'Service URL']: s.url,
-                [currentLang === 'ar' ? 'اسم المستخدم' : 'Username']: s.username,
-                [currentLang === 'ar' ? 'كلمة المرور' : 'Password']: s.password,
-                [currentLang === 'ar' ? 'ملاحظات' : 'Notes']: s.notes
-            }));
-
-            // Sheet 2: Bank Accounts & Cards
-            const bankRows = decryptedVaultData.banks.map(b => ({
-                [currentLang === 'ar' ? 'اسم البنك' : 'Bank Name']: b.bankName,
-                [currentLang === 'ar' ? 'رقم الهوية' : 'National ID']: b.nationalId,
-                [currentLang === 'ar' ? 'رقم الحساب' : 'Account Number']: b.accountNumber,
-                [currentLang === 'ar' ? 'رقم الآيبان (IBAN)' : 'IBAN']: b.iban,
-                [currentLang === 'ar' ? 'رقم البطاقة' : 'Card Number']: b.cardNumber,
-                [currentLang === 'ar' ? 'تاريخ الصلاحية' : 'Expiry Date']: b.expiryDate,
-                [currentLang === 'ar' ? 'كود التأكيد (CVV)' : 'CVV']: b.cvv,
-                [currentLang === 'ar' ? 'اسم المستخدم للبنك' : 'Bank Username']: b.username,
-                [currentLang === 'ar' ? 'كلمة المرور للبنك' : 'Bank Password']: b.password
-            }));
-
-            const wsServices = XLSX.utils.json_to_sheet(servicesRows.length ? servicesRows : [{ Info: 'No records' }]);
-            const wsBanks = XLSX.utils.json_to_sheet(bankRows.length ? bankRows : [{ Info: 'No records' }]);
-
-            XLSX.utils.book_append_sheet(wb, wsServices, currentLang === 'ar' ? 'الخدمات واليوزرات' : 'Services_Accounts');
-            XLSX.utils.book_append_sheet(wb, wsBanks, currentLang === 'ar' ? 'الحسابات البنكية' : 'Bank_Accounts');
-
-            const fileName = `Al-Khaznah_Vault_${new Date().toISOString().slice(0, 10)}.xlsx`;
-            XLSX.writeFile(wb, fileName);
-            showToast(i18n[currentLang].exportSuccessToast, 'success');
-        }
-
-        // ==================== ENCRYPTED JSON BACKUP & RESTORE ====================
-        function downloadEncryptedBackup() {
-            const payload = {
-                app: 'Al-Khaznah',
-                copyright: 'Basheer Y Shrrah 2026',
-                exportedAt: new Date().toISOString(),
-                userProfile: JSON.parse(localStorage.getItem(STORAGE_KEY_USER) || 'null'),
-                encryptedVault: JSON.parse(localStorage.getItem(STORAGE_KEY_VAULT) || 'null')
-            };
-            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `Al-Khaznah_Backup_${new Date().toISOString().slice(0, 10)}.json`;
-            a.click();
-            URL.revokeObjectURL(url);
-            showToast(currentLang === 'ar' ? 'تم تحميل النسخة المشفرة' : 'Encrypted backup downloaded', 'success');
-        }
-
-        function restoreEncryptedBackup(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                try {
-                    const data = JSON.parse(e.target.result);
-                    if (data.userProfile && data.encryptedVault) {
-                        localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(data.userProfile));
-                        localStorage.setItem(STORAGE_KEY_VAULT, JSON.stringify(data.encryptedVault));
-                        closeModal('backup-modal');
-                        lockVault();
-                        showToast(currentLang === 'ar' ? 'تمت استعادة النسخة الاحتياطية! سجل الدخول الآن.' : 'Backup restored! Please log in.', 'success');
-                    } else {
-                        showToast('Invalid backup file format', 'error');
-                    }
-                } catch (err) {
-                    showToast('Error reading backup file', 'error');
-                }
-            };
-            reader.readAsText(file);
-        }
-
-        // ==================== UI HELPERS & UTILITIES ====================
-        function toggleLanguage() {
-            currentLang = currentLang === 'ar' ? 'en' : 'ar';
-            const html = document.documentElement;
-            html.setAttribute('lang', currentLang);
-            html.setAttribute('dir', currentLang === 'ar' ? 'rtl' : 'ltr');
-            document.getElementById('lang-label').innerText = currentLang === 'ar' ? 'English' : 'عربي';
-
-            // Update all elements with data-i18n
-            document.querySelectorAll('[data-i18n]').forEach(el => {
-                const key = el.getAttribute('data-i18n');
-                if (i18n[currentLang][key]) {
-                    el.innerText = i18n[currentLang][key];
-                }
-            });
-
-            // Update placeholders
-            document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
-                const key = el.getAttribute('data-i18n-placeholder');
-                if (i18n[currentLang][key]) {
-                    el.setAttribute('placeholder', i18n[currentLang][key]);
-                }
-            });
-
-            if (sessionCryptoKey) {
-                updateFilterDropdown();
-                renderVaultItems();
-            }
-        }
-
-        function toggleTheme() {
-            const html = document.documentElement;
-            const isDark = html.classList.toggle('dark');
-            const icon = document.getElementById('theme-icon');
-            icon.className = isDark ? 'fa-solid fa-sun text-base' : 'fa-solid fa-moon text-base text-slate-700';
-        }
-
-        function openModal(id) {
-            document.getElementById(id).classList.remove('hidden');
-        }
-
-        function closeModal(id) {
-            document.getElementById(id).classList.add('hidden');
-        }
-
-        function toggleInputVisibility(inputId, btn) {
-            const input = document.getElementById(inputId);
-            const icon = btn.querySelector('i');
-            if (input.type === 'password') {
-                input.type = 'text';
-                icon.className = 'fa-solid fa-eye-slash';
-            } else {
-                input.type = 'password';
-                icon.className = 'fa-solid fa-eye';
-            }
-        }
-
-        function generateStrongPassword(targetInputId) {
-            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*_-+=';
-            const array = new Uint32Array(16);
-            window.crypto.getRandomValues(array);
-            let pass = '';
-            for (let i = 0; i < 16; i++) {
-                pass += chars[array[i] % chars.length];
-            }
-            document.getElementById(targetInputId).value = pass;
-        }
-
-        function formatCardNumberInput(input) {
-            let val = input.value.replace(/\D/g, '').substring(0, 16);
-            input.value = val.replace(/(.{4})/g, '$1 ').trim();
-        }
-
-        function formatExpiryInput(input) {
-            let val = input.value.replace(/\D/g, '').substring(0, 4);
-            if (val.length >= 3) {
-                val = val.substring(0, 2) + '/' + val.substring(2);
-            }
-            input.value = val;
-        }
-
-        function maskCardNumber(cardNum) {
-            const clean = cardNum.replace(/\s+/g, '');
-            if (clean.length < 4) return '•••• ••••';
-            return '•••• •••• •••• ' + clean.slice(-4);
-        }
-
-        function copyText(text) {
-            if (!text) return;
-            const tempInput = document.createElement('textarea');
-            tempInput.value = text;
-            document.body.appendChild(tempInput);
-            tempInput.select();
-            document.execCommand('copy');
-            document.body.removeChild(tempInput);
-            showToast(i18n[currentLang].copiedToast, 'success');
-        }
-
-        function showToast(message, type = 'info') {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            const colors = {
-                success: 'bg-emerald-600 text-white border-emerald-400',
-                error: 'bg-rose-600 text-white border-rose-400',
-                info: 'bg-slate-800 text-white border-slate-600'
-            };
-            const icons = {
-                success: 'fa-circle-check',
-                error: 'fa-circle-exclamation',
-                info: 'fa-shield-halved'
-            };
-            toast.className = `px-4 py-3 rounded-2xl shadow-xl border text-xs sm:text-sm font-bold flex items-center gap-2.5 transition-all duration-300 ${colors[type]}`;
-            toast.innerHTML = `<i class="fa-solid ${icons[type]}"></i><span>${escapeHtml(message)}</span>`;
-            container.appendChild(toast);
-
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                toast.style.transform = 'translateY(10px)';
-                setTimeout(() => toast.remove(), 300);
-            }, 3000);
-        }
-
-        function escapeHtml(str) {
-            if (!str) return '';
-            return String(str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#039;');
-        }
-
-        function escapeJs(str) {
-            if (!str) return '';
-            return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-        }
-
-        // Initial Boot Check: Switch to Register tab automatically if no user exists yet
-        window.addEventListener('DOMContentLoaded', () => {
-            if (!localStorage.getItem(STORAGE_KEY_USER)) {
-                switchAuthTab('register');
-            }
+        const salt = generateSalt();
+        const recoveryKey = generateRecoveryCode();
+        const passwordHash = await sha256(password + salt);
+        const recoveryHash = await sha256(recoveryKey + email);
+
+        const initialItems = [];
+        const encryptedVault = await encryptData(initialItems, password, salt);
+        const recoverySalt = generateSalt();
+        const encryptedMasterForRecovery = await encryptData({ masterPassword: password }, recoveryKey + email, recoverySalt);
+
+        await setDoc(userRef, {
+          username,
+          email,
+          salt,
+          passwordHash,
+          recoveryHash,
+          recoverySalt,
+          encryptedMasterForRecovery,
+          encryptedVault,
+          updatedAt: new Date().toISOString()
         });
-    </script>
+
+        const emailHash = await sha256(email);
+        await setDoc(doc(db, 'email_index', emailHash), { username });
+
+        currentUser = { username, email, masterPassword: password, salt };
+        vaultItems = [];
+
+        document.getElementById('generated-recovery-key').innerText = recoveryKey;
+        document.getElementById('recovery-box').classList.remove('hidden');
+        showToast('تم إنشاء الخزنة السحابية بنجاح!', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('فشل الاتصال بقاعدة البيانات. تأكد من إنشاء Firestore ونشر Rules.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'إنشاء الخزنة وحفظ رمز الاسترداد ✨';
+      }
+    };
+
+    window.proceedAfterRegister = () => {
+      enterVault();
+    };
+
+    window.handleLogin = async (e) => {
+      e.preventDefault();
+      if (!db) return showToast('تأكد من إنشاء قاعدة بيانات Firestore في Firebase!', 'error');
+
+      const username = document.getElementById('login-username').value.trim().toLowerCase();
+      const password = document.getElementById('login-password').value;
+      const btn = document.getElementById('btn-login-submit');
+      btn.disabled = true;
+      btn.innerText = 'جاري التحقق وفك التشفير...';
+
+      try {
+        const userRef = doc(db, 'vaults', username);
+        const snap = await getDoc(userRef);
+        if (!snap.exists()) {
+          return showToast('اسم المستخدم غير موجود.', 'error');
+        }
+
+        const data = snap.data();
+        const checkHash = await sha256(password + data.salt);
+        if (checkHash !== data.passwordHash) {
+          return showToast('كلمة المرور غير صحيحة.', 'error');
+        }
+
+        const decryptedItems = await decryptData(data.encryptedVault, password, data.salt);
+        currentUser = { username, email: data.email, masterPassword: password, salt: data.salt };
+        vaultItems = decryptedItems || [];
+        enterVault();
+        showToast('تم فتح الخزنة ومزامنة البيانات بنجاح!', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('حدث خطأ أثناء فك التشفير أو الاتصال.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'فتح الخزنة 🔓';
+      }
+    };
+
+    window.handleRecover = async (e) => {
+      e.preventDefault();
+      if (!db) return showToast('تأكد من إنشاء قاعدة بيانات Firestore في Firebase!', 'error');
+
+      const email = document.getElementById('rec-email').value.trim().toLowerCase();
+      const recoveryKey = document.getElementById('rec-key').value.trim().toUpperCase();
+      const newPassword = document.getElementById('rec-new-password').value;
+
+      try {
+        const emailHash = await sha256(email);
+        const indexSnap = await getDoc(doc(db, 'email_index', emailHash));
+        if (!indexSnap.exists()) {
+          return showToast('لا يوجد حساب مرتبط بهذا البريد الإلكتروني.', 'error');
+        }
+
+        const { username } = indexSnap.data();
+        const userRef = doc(db, 'vaults', username);
+        const userSnap = await getDoc(userRef);
+        const data = userSnap.data();
+
+        const checkRecHash = await sha256(recoveryKey + email);
+        if (checkRecHash !== data.recoveryHash) {
+          return showToast('رمز الاسترداد غير صحيح.', 'error');
+        }
+
+        const recovered = await decryptData(data.encryptedMasterForRecovery, recoveryKey + email, data.recoverySalt);
+        const items = await decryptData(data.encryptedVault, recovered.masterPassword, data.salt);
+
+        const newSalt = generateSalt();
+        const newPasswordHash = await sha256(newPassword + newSalt);
+        const newEncryptedVault = await encryptData(items, newPassword, newSalt);
+        const newRecSalt = generateSalt();
+        const newEncryptedMasterForRecovery = await encryptData({ masterPassword: newPassword }, recoveryKey + email, newRecSalt);
+
+        await setDoc(userRef, {
+          ...data,
+          salt: newSalt,
+          passwordHash: newPasswordHash,
+          recoverySalt: newRecSalt,
+          encryptedMasterForRecovery: newEncryptedMasterForRecovery,
+          encryptedVault: newEncryptedVault,
+          updatedAt: new Date().toISOString()
+        });
+
+        alert(`تم استرداد حسابك بنجاح!\nاسم المستخدم الخاص بك هو: ${username}\nيمكنك الدخول الآن بكلمة المرور الجديدة.`);
+        switchAuthTab('login');
+        document.getElementById('login-username').value = username;
+      } catch (err) {
+        console.error(err);
+        showToast('تعذر استرداد الحساب، تأكد من صحة البيانات.', 'error');
+      }
+    };
+
+    function enterVault() {
+      document.getElementById('auth-section').classList.add('hidden');
+      document.getElementById('vault-section').classList.remove('hidden');
+      document.getElementById('logout-btn').classList.remove('hidden');
+      document.getElementById('display-username').innerText = currentUser.username;
+
+      if (unsubscribeSnapshot) unsubscribeSnapshot();
+      unsubscribeSnapshot = onSnapshot(doc(db, 'vaults', currentUser.username), async (snap) => {
+        if (snap.exists() && currentUser) {
+          const data = snap.data();
+          try {
+            vaultItems = await decryptData(data.encryptedVault, currentUser.masterPassword, data.salt);
+            renderItems();
+            updateCloudStatus('online', 'متزامن لحظياً ✓');
+          } catch (e) {
+            console.error('Sync decrypt error', e);
+          }
+        }
+      });
+
+      renderItems();
+    }
+
+    window.logout = () => {
+      if (unsubscribeSnapshot) unsubscribeSnapshot();
+      currentUser = null;
+      vaultItems = [];
+      revealedSecrets.clear();
+      document.getElementById('vault-section').classList.add('hidden');
+      document.getElementById('logout-btn').classList.add('hidden');
+      document.getElementById('auth-section').classList.remove('hidden');
+      document.getElementById('login-password').value = '';
+      showToast('تم قفل الخزنة بأمان.', 'success');
+    };
+
+    async function syncToCloud() {
+      if (!db || !currentUser) return;
+      updateCloudStatus('online', 'جاري الحفظ...');
+      const userRef = doc(db, 'vaults', currentUser.username);
+      const snap = await getDoc(userRef);
+      const existing = snap.data();
+      const encryptedVault = await encryptData(vaultItems, currentUser.masterPassword, currentUser.salt);
+      await setDoc(userRef, {
+        ...existing,
+        encryptedVault,
+        updatedAt: new Date().toISOString()
+      });
+      updateCloudStatus('online', 'تمت المزامنة ✓');
+    }
+
+    window.openModal = (type, item = null) => {
+      document.getElementById('item-form').reset();
+      document.getElementById('item-type').value = type;
+      document.getElementById('edit-id').value = item ? item.id : '';
+
+      document.getElementById('fields-service').classList.toggle('hidden', type !== 'service');
+      document.getElementById('fields-bank').classList.toggle('hidden', type !== 'bank');
+
+      if (type === 'service') {
+        document.getElementById('modal-title').innerText = item ? 'تعديل بيانات الخدمة' : 'إضافة خدمة / حساب جديد';
+        if (item) {
+          document.getElementById('srv-name').value = item.name || '';
+          document.getElementById('srv-url').value = item.url || '';
+          document.getElementById('srv-username').value = item.username || '';
+          document.getElementById('srv-password').value = item.password || '';
+          document.getElementById('srv-notes').value = item.notes || '';
+        }
+      } else {
+        document.getElementById('modal-title').innerText = item ? 'تعديل الحساب البنكي' : 'إضافة حساب بنكي جديد';
+        if (item) {
+          document.getElementById('bnk-name').value = item.bankName || '';
+          document.getElementById('bnk-id-number').value = item.idNumber || '';
+          document.getElementById('bnk-account').value = item.accountNumber || '';
+          document.getElementById('bnk-iban').value = item.iban || '';
+          document.getElementById('bnk-card-number').value = item.cardNumber || '';
+          document.getElementById('bnk-card-expiry').value = item.cardExpiry || '';
+          document.getElementById('bnk-card-cvv').value = item.cardCvv || '';
+          document.getElementById('bnk-username').value = item.bankUsername || '';
+          document.getElementById('bnk-password').value = item.bankPassword || '';
+        }
+      }
+
+      document.getElementById('item-modal').classList.remove('hidden');
+    };
+
+    window.closeModal = () => {
+      document.getElementById('item-modal').classList.add('hidden');
+    };
+
+    window.saveItem = async (e) => {
+      e.preventDefault();
+      const type = document.getElementById('item-type').value;
+      const editId = document.getElementById('edit-id').value;
+
+      let newItem = {
+        id: editId || 'item_' + Date.now(),
+        type,
+        updatedAt: new Date().toLocaleDateString('en-CA')
+      };
+
+      if (type === 'service') {
+        const name = document.getElementById('srv-name').value.trim();
+        const username = document.getElementById('srv-username').value.trim();
+        const password = document.getElementById('srv-password').value;
+        if (!name || !username || !password) return showToast('يرجى تعبئة الحقول الأساسية (*)', 'error');
+
+        newItem = {
+          ...newItem,
+          name,
+          url: document.getElementById('srv-url').value.trim(),
+          username,
+          password,
+          notes: document.getElementById('srv-notes').value.trim()
+        };
+      } else {
+        const bankName = document.getElementById('bnk-name').value.trim();
+        if (!bankName) return showToast('يرجى إدخال اسم البنك (*)', 'error');
+
+        newItem = {
+          ...newItem,
+          bankName,
+          idNumber: document.getElementById('bnk-id-number').value.trim(),
+          accountNumber: document.getElementById('bnk-account').value.trim(),
+          iban: document.getElementById('bnk-iban').value.trim().toUpperCase(),
+          cardNumber: document.getElementById('bnk-card-number').value.trim(),
+          cardExpiry: document.getElementById('bnk-card-expiry').value.trim(),
+          cardCvv: document.getElementById('bnk-card-cvv').value.trim(),
+          bankUsername: document.getElementById('bnk-username').value.trim(),
+          bankPassword: document.getElementById('bnk-password').value
+        };
+      }
+
+      if (editId) {
+        const idx = vaultItems.findIndex(i => i.id === editId);
+        if (idx > -1) vaultItems[idx] = newItem;
+      } else {
+        vaultItems.unshift(newItem);
+      }
+
+      closeModal();
+      renderItems();
+      await syncToCloud();
+      showToast('تم الحفظ والتشفير في السحابة بنجاح!', 'success');
+    };
+
+    window.deleteItem = async (id) => {
+      if (!confirm('هل أنت متأكد من حذف هذا السجل نهائياً من جميع أجهزتك؟')) return;
+      vaultItems = vaultItems.filter(i => i.id !== id);
+      renderItems();
+      await syncToCloud();
+      showToast('تم الحذف بنجاح.', 'success');
+    };
+
+    window.editItemById = (id) => {
+      const item = vaultItems.find(i => i.id === id);
+      if (item) openModal(item.type, item);
+    };
+
+    window.setFilter = (f) => {
+      currentFilter = f;
+      ['all', 'services', 'banks'].forEach(tab => {
+        const btn = document.getElementById(`filter-${tab}`);
+        btn.className = tab === f
+          ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 transition'
+          : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
+      });
+      renderItems();
+    };
+
+    window.toggleViewMode = () => {
+      viewMode = viewMode === 'cards' ? 'table' : 'cards';
+      document.getElementById('view-toggle-btn').innerText = viewMode === 'cards' ? '📋 جدول' : '🗂️ بطاقات';
+      renderItems();
+    };
+
+    window.toggleReveal = (secretKey) => {
+      if (revealedSecrets.has(secretKey)) {
+        revealedSecrets.delete(secretKey);
+      } else {
+        revealedSecrets.add(secretKey);
+      }
+      renderItems();
+    };
+
+    window.renderItems = () => {
+      const query = document.getElementById('search-input').value.trim().toLowerCase();
+      const servicesCount = vaultItems.filter(i => i.type === 'service').length;
+      const banksCount = vaultItems.filter(i => i.type === 'bank').length;
+
+      document.getElementById('count-all').innerText = vaultItems.length;
+      document.getElementById('count-services').innerText = servicesCount;
+      document.getElementById('count-banks').innerText = banksCount;
+
+      const filtered = vaultItems.filter(item => {
+        if (currentFilter === 'services' && item.type !== 'service') return false;
+        if (currentFilter === 'banks' && item.type !== 'bank') return false;
+        if (!query) return true;
+        return JSON.stringify(item).toLowerCase().includes(query);
+      });
+
+      const container = document.getElementById('items-container');
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="glass-card rounded-2xl p-12 text-center text-slate-400">
+            <div class="text-4xl mb-3">🗄️</div>
+            <p class="font-bold text-sm">لا توجد سجلات مطابقة حالياً</p>
+            <p class="text-xs mt-1">اضغط على أزرار الإضافة بالأعلى لحفظ أول حساب أو بطاقة بنكية.</p>
+          </div>`;
+        return;
+      }
+
+      if (viewMode === 'table') {
+        container.innerHTML = `
+          <div class="glass-card rounded-2xl overflow-x-auto custom-scrollbar">
+            <table class="w-full text-right text-xs sm:text-sm">
+              <thead class="bg-slate-900/90 text-slate-300 border-b border-slate-800">
+                <tr>
+                  <th class="p-3">النوع</th>
+                  <th class="p-3">الاسم / البنك</th>
+                  <th class="p-3">اليوزر / الآيبان</th>
+                  <th class="p-3">كلمة المرور / البطاقة</th>
+                  <th class="p-3">إجراءات</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800/70">
+                ${filtered.map(item => {
+                  const isSrv = item.type === 'service';
+                  const title = isSrv ? item.name : item.bankName;
+                  const sub = isSrv ? item.username : (item.iban || item.accountNumber || '-');
+                  const secret = isSrv ? item.password : (item.cardNumber || item.bankPassword || '-');
+                  const isShown = revealedSecrets.has(item.id);
+                  return `
+                    <tr class="hover:bg-slate-800/40">
+                      <td class="p-3 whitespace-nowrap">${isSrv ? '<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 text-xs">خدمة</span>' : '<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-xs">بنك</span>'}</td>
+                      <td class="p-3 font-bold text-white">${escapeHtml(title)}</td>
+                      <td class="p-3 font-mono text-slate-300" dir="ltr">${escapeHtml(sub)}</td>
+                      <td class="p-3 font-mono" dir="ltr">
+                        <span>${isShown ? escapeHtml(secret) : '••••••••'}</span>
+                        <button onclick="toggleReveal('${item.id}')" class="ml-2 text-amber-400 text-xs underline">${isShown ? 'إخفاء' : 'إظهار'}</button>
+                      </td>
+                      <td class="p-3 whitespace-nowrap space-x-2 space-x-reverse">
+                        <button onclick="copyText('${escapeJs(secret)}')" class="text-sky-400 hover:underline text-xs font-bold">نسخ</button>
+                        <button onclick="editItemById('${item.id}')" class="text-amber-400 hover:underline text-xs font-bold">تعديل</button>
+                        <button onclick="deleteItem('${item.id}')" class="text-rose-400 hover:underline text-xs font-bold">حذف</button>
+                      </td>
+                    </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">` + filtered.map(item => {
+        if (item.type === 'service') {
+          const isShown = revealedSecrets.has(item.id);
+          return `
+            <div class="glass-card rounded-2xl p-5 border-r-4 border-r-amber-500 flex flex-col justify-between gap-4">
+              <div>
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-amber-500/15 text-amber-400">🔑 حساب / خدمة</span>
+                    <h3 class="text-base font-extrabold text-white mt-1.5">${escapeHtml(item.name)}</h3>
+                  </div>
+                  <div class="flex gap-1.5">
+                    <button onclick="editItemById('${item.id}')" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-amber-400">✏️</button>
+                    <button onclick="deleteItem('${item.id}')" class="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-xs text-rose-400">🗑️</button>
+                  </div>
+                </div>
+
+                <div class="mt-3 space-y-2 text-xs">
+                  ${item.url ? `
+                    <div class="flex items-center justify-between bg-slate-900/80 px-3 py-2 rounded-lg">
+                      <span class="text-slate-400">الرابط:</span>
+                      <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener" class="text-sky-400 hover:underline truncate max-w-[200px]" dir="ltr">${escapeHtml(item.url)} ↗</a>
+                    </div>` : ''}
+                  <div class="flex items-center justify-between bg-slate-900/80 px-3 py-2 rounded-lg">
+                    <span class="text-slate-400">المستخدم:</span>
+                    <div class="flex items-center gap-2">
+                      <span class="font-mono font-bold text-slate-200" dir="ltr">${escapeHtml(item.username)}</span>
+                      <button onclick="copyText('${escapeJs(item.username)}')" class="text-amber-400 hover:text-amber-300 font-bold">نسخ</button>
+                    </div>
+                  </div>
+                  <div class="flex items-center justify-between bg-slate-900/80 px-3 py-2 rounded-lg">
+                    <span class="text-slate-400">كلمة المرور:</span>
+                    <div class="flex items-center gap-2">
+                      <span class="font-mono font-bold text-emerald-400" dir="ltr">${isShown ? escapeHtml(item.password) : '••••••••••••'}</span>
+                      <button onclick="toggleReveal('${item.id}')" class="text-slate-300 hover:text-white">${isShown ? '🙈' : '👁️'}</button>
+                      <button onclick="copyText('${escapeJs(item.password)}')" class="text-amber-400 hover:text-amber-300 font-bold">نسخ</button>
+                    </div>
+                  </div>
+                  ${item.notes ? `<p class="text-slate-400 text-[11px] pt-1">📝 ${escapeHtml(item.notes)}</p>` : ''}
+                </div>
+              </div>
+            </div>`;
+        } else {
+          const isShown = revealedSecrets.has(item.id);
+          return `
+            <div class="glass-card rounded-2xl p-5 border-r-4 border-r-emerald-500 flex flex-col justify-between gap-3">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400">🏦 حساب بنكي</span>
+                  <h3 class="text-base font-extrabold text-white mt-1.5">${escapeHtml(item.bankName)}</h3>
+                </div>
+                <div class="flex gap-1.5">
+                  <button onclick="toggleReveal('${item.id}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200">${isShown ? '🙈 إخفاء' : '👁️ كشف'}</button>
+                  <button onclick="editItemById('${item.id}')" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-amber-400">✏️</button>
+                  <button onclick="deleteItem('${item.id}')" class="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-xs text-rose-400">🗑️</button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 gap-1.5 text-xs mt-1">
+                ${item.idNumber ? rowField('رقم الهوية', item.idNumber, true) : ''}
+                ${item.accountNumber ? rowField('رقم الحساب', item.accountNumber, true) : ''}
+                ${item.iban ? rowField('الآيبان (IBAN)', item.iban, true) : ''}
+                ${item.cardNumber ? rowField('رقم البطاقة', isShown ? item.cardNumber : maskCard(item.cardNumber), true, item.cardNumber) : ''}
+                ${(item.cardExpiry || item.cardCvv) ? `
+                  <div class="grid grid-cols-2 gap-1.5">
+                    ${rowField('الصلاحية', item.cardExpiry || '-', true)}
+                    ${rowField('CVV', isShown ? (item.cardCvv || '-') : '***', true, item.cardCvv)}
+                  </div>` : ''}
+                ${item.bankUsername ? rowField('يوزر التطبيق', item.bankUsername, true) : ''}
+                ${item.bankPassword ? rowField('باسورد التطبيق', isShown ? item.bankPassword : '••••••••', true, item.bankPassword) : ''}
+              </div>
+            </div>`;
+        }
+      }).join('') + `</div>`;
+    };
+
+    function rowField(label, displayVal, copyable = false, rawVal = null) {
+      const valToCopy = rawVal !== null ? rawVal : displayVal;
+      return `
+        <div class="flex items-center justify-between bg-slate-900/80 px-3 py-1.5 rounded-lg">
+          <span class="text-slate-400">${label}:</span>
+          <div class="flex items-center gap-2">
+            <span class="font-mono font-bold text-slate-200" dir="ltr">${escapeHtml(displayVal)}</span>
+            ${copyable && valToCopy && valToCopy !== '-' ? `<button onclick="copyText('${escapeJs(valToCopy)}')" class="text-emerald-400 hover:text-emerald-300 font-bold text-[11px]">نسخ</button>` : ''}
+          </div>
+        </div>`;
+    }
+
+    function maskCard(num) {
+      const clean = num.replace(/\s+/g, '');
+      if (clean.length < 4) return '••••';
+      return '•••• •••• •••• ' + clean.slice(-4);
+    }
+
+    window.exportToExcel = () => {
+      if (vaultItems.length === 0) return showToast('الخزنة فارغة، لا توجد بيانات للتصدير.', 'error');
+
+      const servicesData = vaultItems.filter(i => i.type === 'service').map(s => ({
+        'اسم الخدمة': s.name,
+        'رابط الخدمة': s.url,
+        'اسم المستخدم': s.username,
+        'كلمة المرور': s.password,
+        'ملاحظات': s.notes,
+        'آخر تحديث': s.updatedAt
+      }));
+
+      const banksData = vaultItems.filter(i => i.type === 'bank').map(b => ({
+        'اسم البنك': b.bankName,
+        'رقم الهوية': b.idNumber,
+        'رقم الحساب': b.accountNumber,
+        'رقم الآيبان (IBAN)': b.iban,
+        'رقم البطاقة': b.cardNumber,
+        'تاريخ الصلاحية': b.cardExpiry,
+        'كود التأكيد (CVV)': b.cardCvv,
+        'اسم المستخدم للبنك': b.bankUsername,
+        'كلمة مرور البنك': b.bankPassword,
+        'آخر تحديث': b.updatedAt
+      }));
+
+      const wb = XLSX.utils.book_new();
+      if (servicesData.length > 0) {
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(servicesData), 'الخدمات واليوزرات');
+      }
+      if (banksData.length > 0) {
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(banksData), 'الحسابات البنكية');
+      }
+
+      XLSX.writeFile(wb, `Al-Khaznah_Backup_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      showToast('تم تصدير ملف Excel بنجاح!', 'success');
+    };
+
+    window.generateStrongPassword = (inputId) => {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*';
+      let pass = '';
+      const array = new Uint32Array(16);
+      crypto.getRandomValues(array);
+      for (let i = 0; i < 16; i++) pass += chars[array[i] % chars.length];
+      document.getElementById(inputId).value = pass;
+      showToast('تم توليد كلمة مرور قوية!', 'success');
+    };
+
+    window.copyText = (text) => {
+      navigator.clipboard.writeText(text);
+      showToast('تم النسخ إلى الحافظة ✓', 'success');
+    };
+
+    window.showToast = (msg, type = 'success') => {
+      const toast = document.getElementById('toast');
+      toast.innerText = msg;
+      toast.className = `fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-xl shadow-2xl font-bold text-xs sm:text-sm transition-all duration-300 ${
+        type === 'error' ? 'bg-rose-600 text-white' : 'bg-emerald-500 text-slate-950'
+      }`;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 3200);
+    };
+
+    window.toggleLanguage = () => {
+      lang = lang === 'ar' ? 'en' : 'ar';
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+      document.getElementById('lang-btn').innerText = lang === 'ar' ? 'English' : 'العربية';
+      document.getElementById('app-title').innerText = lang === 'ar' ? 'الخزنة' : 'Al-Khaznah';
+      document.getElementById('app-subtitle').innerText = lang === 'ar' ? 'خزنة مشفرة ومتزامنة سحابياً' : 'Encrypted Cloud-Synced Vault';
+      document.getElementById('logout-btn').innerText = lang === 'ar' ? 'خروج' : 'Logout';
+      document.getElementById('tab-login').innerText = lang === 'ar' ? 'دخول' : 'Login';
+      document.getElementById('tab-register').innerText = lang === 'ar' ? 'حساب جديد' : 'Register';
+      document.getElementById('tab-recover').innerText = lang === 'ar' ? 'استرداد' : 'Recover';
+    };
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function escapeJs(str) {
+      if (!str) return '';
+      return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+  </script>
 </body>
 </html>
